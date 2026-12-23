@@ -1,0 +1,1384 @@
+{
+  "health": {
+    "method": "GET",
+    "path": "/api/v1/health",
+    "status": 200,
+    "response": {
+      "data": {
+        "status": "ok"
+      }
+    }
+  },
+  "list_demo_templates": {
+    "method": "GET",
+    "path": "/api/v1/demo-templates",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "display_name": "Mira",
+          "financial_goal": "Reduce the balances on my three cards.",
+          "initial_snapshot": {
+            "observation_date": "2026-09-30",
+            "bureau_name": "CIBIL",
+            "bureau_score": 702,
+            "score_observation_date": "2026-09-30",
+            "monthly_repayment_budget_paise": 1800000,
+            "enquiries_last_6_months": 2,
+            "payment_history": {
+              "window_months": 12,
+              "payments_due": 36,
+              "payments_on_time": 36
+            },
+            "accounts": [
+              {
+                "account_key": "daily",
+                "lender_alias": "Maple",
+                "account_type": "credit_card",
+                "account_status": "open",
+                "opening_date": "2022-04-12",
+                "outstanding_balance_paise": 9100000,
+                "credit_limit_paise": 10000000,
+                "annual_interest_rate_pct": 39.0,
+                "overdue_amount_paise": 0,
+                "minimum_payment_paise": 455000,
+                "emi_paise": null,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 0,
+                "date_reported": "2026-09-30"
+              },
+              {
+                "account_key": "travel",
+                "lender_alias": "Cedar",
+                "account_type": "credit_card",
+                "account_status": "open",
+                "opening_date": "2024-02-11",
+                "outstanding_balance_paise": 4950000,
+                "credit_limit_paise": 5000000,
+                "annual_interest_rate_pct": 42.0,
+                "overdue_amount_paise": 0,
+                "minimum_payment_paise": 247500,
+                "emi_paise": null,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 0,
+                "date_reported": "2026-09-30"
+              },
+              {
+                "account_key": "backup",
+                "lender_alias": "Elm",
+                "account_type": "credit_card",
+                "account_status": "open",
+                "opening_date": "2025-04-10",
+                "outstanding_balance_paise": 3500000,
+                "credit_limit_paise": 4000000,
+                "annual_interest_rate_pct": 36.0,
+                "overdue_amount_paise": 0,
+                "minimum_payment_paise": 175000,
+                "emi_paise": null,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 0,
+                "date_reported": "2026-09-30"
+              }
+            ]
+          },
+          "template_id": "three-cards",
+          "source": "synthetic"
+        },
+        {
+          "display_name": "Arun",
+          "financial_goal": "Catch up on overdue payments within my monthly budget.",
+          "initial_snapshot": {
+            "observation_date": "2026-09-30",
+            "bureau_name": "CIBIL",
+            "bureau_score": 604,
+            "score_observation_date": "2026-09-30",
+            "monthly_repayment_budget_paise": 650000,
+            "enquiries_last_6_months": 3,
+            "payment_history": {
+              "window_months": 12,
+              "payments_due": 24,
+              "payments_on_time": 20
+            },
+            "accounts": [
+              {
+                "account_key": "daily",
+                "lender_alias": "Maple",
+                "account_type": "credit_card",
+                "account_status": "open",
+                "opening_date": "2023-04-01",
+                "outstanding_balance_paise": 4200000,
+                "credit_limit_paise": 4000000,
+                "annual_interest_rate_pct": 42.0,
+                "overdue_amount_paise": 160000,
+                "minimum_payment_paise": 320000,
+                "emi_paise": null,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 20,
+                "date_reported": "2026-09-30"
+              },
+              {
+                "account_key": "term",
+                "lender_alias": "Birch",
+                "account_type": "personal_loan",
+                "account_status": "open",
+                "opening_date": "2024-08-12",
+                "outstanding_balance_paise": 8500000,
+                "credit_limit_paise": null,
+                "annual_interest_rate_pct": 16.0,
+                "overdue_amount_paise": 480000,
+                "minimum_payment_paise": null,
+                "emi_paise": 480000,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 15,
+                "date_reported": "2026-09-30"
+              }
+            ]
+          },
+          "template_id": "overdue",
+          "source": "synthetic"
+        },
+        {
+          "display_name": "Diya",
+          "financial_goal": "Build a record of on-time payments on my first card.",
+          "initial_snapshot": {
+            "observation_date": "2026-09-30",
+            "bureau_name": null,
+            "bureau_score": null,
+            "score_observation_date": null,
+            "monthly_repayment_budget_paise": 300000,
+            "enquiries_last_6_months": 1,
+            "payment_history": {
+              "window_months": 12,
+              "payments_due": 1,
+              "payments_on_time": 1
+            },
+            "accounts": [
+              {
+                "account_key": "first",
+                "lender_alias": "Elm",
+                "account_type": "credit_card",
+                "account_status": "open",
+                "opening_date": "2026-08-18",
+                "outstanding_balance_paise": 180000,
+                "credit_limit_paise": 2000000,
+                "annual_interest_rate_pct": 36.0,
+                "overdue_amount_paise": 0,
+                "minimum_payment_paise": 20000,
+                "emi_paise": null,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 0,
+                "date_reported": "2026-09-30"
+              }
+            ]
+          },
+          "template_id": "thin-file",
+          "source": "synthetic"
+        },
+        {
+          "display_name": "Kabir",
+          "financial_goal": "Prepare for a home loan while keeping repayments affordable.",
+          "initial_snapshot": {
+            "observation_date": "2026-09-30",
+            "bureau_name": "CIBIL",
+            "bureau_score": 814,
+            "score_observation_date": "2026-09-30",
+            "monthly_repayment_budget_paise": 4200000,
+            "enquiries_last_6_months": 0,
+            "payment_history": {
+              "window_months": 12,
+              "payments_due": 24,
+              "payments_on_time": 24
+            },
+            "accounts": [
+              {
+                "account_key": "daily",
+                "lender_alias": "Cedar",
+                "account_type": "credit_card",
+                "account_status": "open",
+                "opening_date": "2018-03-19",
+                "outstanding_balance_paise": 1200000,
+                "credit_limit_paise": 18000000,
+                "annual_interest_rate_pct": 30.0,
+                "overdue_amount_paise": 0,
+                "minimum_payment_paise": 60000,
+                "emi_paise": null,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 0,
+                "date_reported": "2026-09-30"
+              },
+              {
+                "account_key": "car",
+                "lender_alias": "Birch",
+                "account_type": "auto_loan",
+                "account_status": "open",
+                "opening_date": "2023-07-05",
+                "outstanding_balance_paise": 18600000,
+                "credit_limit_paise": null,
+                "annual_interest_rate_pct": 9.5,
+                "overdue_amount_paise": 0,
+                "minimum_payment_paise": null,
+                "emi_paise": 1120000,
+                "next_payment_due_date": "2026-10-10",
+                "days_past_due": 0,
+                "date_reported": "2026-09-30"
+              }
+            ]
+          },
+          "template_id": "home-buyer",
+          "source": "synthetic"
+        }
+      ]
+    }
+  },
+  "create_dated_demo": {
+    "method": "POST",
+    "path": "/api/v1/profiles/from-demo/thin-file",
+    "status": 201,
+    "response": {
+      "data": {
+        "id": 1,
+        "display_name": "Diya",
+        "financial_goal": "Build a record of on-time payments on my first card.",
+        "source": "synthetic",
+        "created_at": "2026-12-23T11:14:34.575265Z"
+      }
+    }
+  },
+  "create_fresh_demo": {
+    "method": "POST",
+    "path": "/api/v1/profiles/from-demo/three-cards?fresh=true",
+    "status": 201,
+    "response": {
+      "data": {
+        "id": 2,
+        "display_name": "Mira",
+        "financial_goal": "Reduce the balances on my three cards.",
+        "source": "synthetic",
+        "created_at": "2026-12-23T11:14:34.598488Z"
+      }
+    }
+  },
+  "create_manual_profile": {
+    "method": "POST",
+    "path": "/api/v1/profiles",
+    "request_body": {
+      "display_name": "Example",
+      "financial_goal": "Reduce card balance",
+      "initial_snapshot": {
+        "observation_date": "2026-09-30",
+        "monthly_repayment_budget_paise": 100000,
+        "enquiries_last_6_months": 0,
+        "payment_history": {
+          "payments_on_time": 12,
+          "payments_due": 12
+        },
+        "accounts": [
+          {
+            "account_key": "everyday",
+            "lender_alias": "Example card",
+            "account_type": "credit_card",
+            "account_status": "open",
+            "opening_date": "2025-01-01",
+            "outstanding_balance_paise": 500000,
+            "credit_limit_paise": 1000000,
+            "minimum_payment_paise": 20000,
+            "next_payment_due_date": "2026-10-10",
+            "overdue_amount_paise": 0,
+            "days_past_due": 0,
+            "annual_interest_rate_pct": 24
+          }
+        ]
+      }
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "id": 3,
+        "display_name": "Example",
+        "financial_goal": "Reduce card balance",
+        "source": "manual",
+        "created_at": "2026-12-23T11:14:34.606794Z"
+      }
+    }
+  },
+  "list_profiles": {
+    "method": "GET",
+    "path": "/api/v1/profiles",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "id": 1,
+          "display_name": "Diya",
+          "financial_goal": "Build a record of on-time payments on my first card.",
+          "source": "synthetic",
+          "created_at": "2026-12-23T11:14:34.575265Z"
+        },
+        {
+          "id": 2,
+          "display_name": "Mira",
+          "financial_goal": "Reduce the balances on my three cards.",
+          "source": "synthetic",
+          "created_at": "2026-12-23T11:14:34.598488Z"
+        },
+        {
+          "id": 3,
+          "display_name": "Example",
+          "financial_goal": "Reduce card balance",
+          "source": "manual",
+          "created_at": "2026-12-23T11:14:34.606794Z"
+        }
+      ]
+    }
+  },
+  "read_profile": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3",
+    "status": 200,
+    "response": {
+      "data": {
+        "id": 3,
+        "display_name": "Example",
+        "financial_goal": "Reduce card balance",
+        "source": "manual",
+        "created_at": "2026-12-23T11:14:34.606794Z"
+      }
+    }
+  },
+  "edit_profile": {
+    "method": "PATCH",
+    "path": "/api/v1/profiles/3",
+    "request_body": {
+      "display_name": "Example household"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "id": 3,
+        "display_name": "Example household",
+        "financial_goal": "Reduce card balance",
+        "source": "manual",
+        "created_at": "2026-12-23T11:14:34.606794Z"
+      }
+    }
+  },
+  "append_snapshot": {
+    "method": "POST",
+    "path": "/api/v1/profiles/3/snapshots",
+    "request_body": {
+      "observation_date": "2026-10-01",
+      "monthly_repayment_budget_paise": 100000,
+      "enquiries_last_6_months": 0,
+      "payment_history": {
+        "payments_on_time": 12,
+        "payments_due": 12
+      },
+      "accounts": [
+        {
+          "account_key": "everyday",
+          "lender_alias": "Example card",
+          "account_type": "credit_card",
+          "account_status": "open",
+          "opening_date": "2025-01-01",
+          "outstanding_balance_paise": 500000,
+          "credit_limit_paise": 1000000,
+          "minimum_payment_paise": 20000,
+          "next_payment_due_date": "2026-10-10",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "annual_interest_rate_pct": 24
+        }
+      ]
+    },
+    "status": 201,
+    "response": {
+      "data": {
+        "observation_date": "2026-10-01",
+        "bureau_name": null,
+        "bureau_score": null,
+        "score_observation_date": null,
+        "monthly_repayment_budget_paise": 100000,
+        "enquiries_last_6_months": 0,
+        "payment_history": {
+          "window_months": 12,
+          "payments_due": 12,
+          "payments_on_time": 12
+        },
+        "accounts": [
+          {
+            "account_key": "everyday",
+            "lender_alias": "Example card",
+            "account_type": "credit_card",
+            "account_status": "open",
+            "opening_date": "2025-01-01",
+            "outstanding_balance_paise": 500000,
+            "credit_limit_paise": 1000000,
+            "annual_interest_rate_pct": 24.0,
+            "overdue_amount_paise": 0,
+            "minimum_payment_paise": 20000,
+            "emi_paise": null,
+            "next_payment_due_date": "2026-10-10",
+            "days_past_due": 0,
+            "date_reported": null,
+            "id": 6,
+            "snapshot_id": 4
+          }
+        ],
+        "id": 4,
+        "profile_id": 3,
+        "source": "manual"
+      }
+    }
+  },
+  "snapshot_history": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3/snapshots",
+    "status": 200,
+    "response": {
+      "data": [
+        {
+          "observation_date": "2026-10-01",
+          "bureau_name": null,
+          "bureau_score": null,
+          "score_observation_date": null,
+          "monthly_repayment_budget_paise": 100000,
+          "enquiries_last_6_months": 0,
+          "payment_history": {
+            "window_months": 12,
+            "payments_due": 12,
+            "payments_on_time": 12
+          },
+          "accounts": [
+            {
+              "account_key": "everyday",
+              "lender_alias": "Example card",
+              "account_type": "credit_card",
+              "account_status": "open",
+              "opening_date": "2025-01-01",
+              "outstanding_balance_paise": 500000,
+              "credit_limit_paise": 1000000,
+              "annual_interest_rate_pct": 24.0,
+              "overdue_amount_paise": 0,
+              "minimum_payment_paise": 20000,
+              "emi_paise": null,
+              "next_payment_due_date": "2026-10-10",
+              "days_past_due": 0,
+              "date_reported": null,
+              "id": 6,
+              "snapshot_id": 4
+            }
+          ],
+          "id": 4,
+          "profile_id": 3,
+          "source": "manual"
+        },
+        {
+          "observation_date": "2026-09-30",
+          "bureau_name": null,
+          "bureau_score": null,
+          "score_observation_date": null,
+          "monthly_repayment_budget_paise": 100000,
+          "enquiries_last_6_months": 0,
+          "payment_history": {
+            "window_months": 12,
+            "payments_due": 12,
+            "payments_on_time": 12
+          },
+          "accounts": [
+            {
+              "account_key": "everyday",
+              "lender_alias": "Example card",
+              "account_type": "credit_card",
+              "account_status": "open",
+              "opening_date": "2025-01-01",
+              "outstanding_balance_paise": 500000,
+              "credit_limit_paise": 1000000,
+              "annual_interest_rate_pct": 24.0,
+              "overdue_amount_paise": 0,
+              "minimum_payment_paise": 20000,
+              "emi_paise": null,
+              "next_payment_due_date": "2026-10-10",
+              "days_past_due": 0,
+              "date_reported": null,
+              "id": 5,
+              "snapshot_id": 3
+            }
+          ],
+          "id": 3,
+          "profile_id": 3,
+          "source": "manual"
+        }
+      ]
+    }
+  },
+  "latest_snapshot": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3/snapshots/latest",
+    "status": 200,
+    "response": {
+      "data": {
+        "observation_date": "2026-10-01",
+        "bureau_name": null,
+        "bureau_score": null,
+        "score_observation_date": null,
+        "monthly_repayment_budget_paise": 100000,
+        "enquiries_last_6_months": 0,
+        "payment_history": {
+          "window_months": 12,
+          "payments_due": 12,
+          "payments_on_time": 12
+        },
+        "accounts": [
+          {
+            "account_key": "everyday",
+            "lender_alias": "Example card",
+            "account_type": "credit_card",
+            "account_status": "open",
+            "opening_date": "2025-01-01",
+            "outstanding_balance_paise": 500000,
+            "credit_limit_paise": 1000000,
+            "annual_interest_rate_pct": 24.0,
+            "overdue_amount_paise": 0,
+            "minimum_payment_paise": 20000,
+            "emi_paise": null,
+            "next_payment_due_date": "2026-10-10",
+            "days_past_due": 0,
+            "date_reported": null,
+            "id": 6,
+            "snapshot_id": 4
+          }
+        ],
+        "id": 4,
+        "profile_id": 3,
+        "source": "manual"
+      }
+    }
+  },
+  "analysis": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3/analysis?snapshot_id=4",
+    "status": 200,
+    "response": {
+      "data": {
+        "snapshot_id": 4,
+        "profile_id": 3,
+        "observation_date": "2026-10-01",
+        "source": "manual",
+        "rule_version": "1",
+        "thresholds": {
+          "healthy_pct": 30,
+          "moderate_pct": 50,
+          "high_pct": 75,
+          "due_days": 30,
+          "frequent_enquiries": 3,
+          "thin_months": 12
+        },
+        "factors": {
+          "payment_history": {
+            "factor_id": "payment_history",
+            "status": "on_time",
+            "metrics": {
+              "accounts": {
+                "everyday": {
+                  "overdue_amount_paise": 0,
+                  "days_past_due": 0,
+                  "next_payment_due_date": "2026-10-10",
+                  "scheduled_amount_paise": 20000,
+                  "due_in_window": true
+                }
+              },
+              "summary": {
+                "window_months": 12,
+                "payments_due": 12,
+                "payments_on_time": 12
+              },
+              "issues": [],
+              "overdue_keys": [],
+              "upcoming_keys": [
+                "everyday"
+              ],
+              "window_days": 30
+            },
+            "explanation": "0 accounts show arrears and 1 have a payment due within 30 days of the observation.",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "data_completeness": "complete"
+          },
+          "credit_utilization": {
+            "factor_id": "credit_utilization",
+            "status": "moderate",
+            "metrics": {
+              "accounts": {
+                "everyday": {
+                  "balance_paise": 500000,
+                  "limit_paise": 1000000,
+                  "percent": 50.0,
+                  "status": "moderate",
+                  "hypothetical_target_paise": 200000
+                }
+              },
+              "eligible_count": 1,
+              "covered_count": 1,
+              "missing_limit_keys": [],
+              "covered_balance_paise": 500000,
+              "covered_limit_paise": 1000000,
+              "covered_percent": 50.0,
+              "covered_band": "moderate",
+              "target_percent": 30
+            },
+            "explanation": "Known limits cover 1 of 1 open revolving accounts. The percentage uses only those accounts.",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "data_completeness": "complete"
+          },
+          "credit_age": {
+            "factor_id": "credit_age",
+            "status": "established",
+            "metrics": {
+              "months_by_account": {
+                "everyday": 21
+              },
+              "oldest_months": 21,
+              "average_months": 21.0
+            },
+            "explanation": "Age uses completed months from each opening date through the observation date.",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "data_completeness": "complete"
+          },
+          "credit_enquiries": {
+            "factor_id": "credit_enquiries",
+            "status": "observed",
+            "metrics": {
+              "count": 0,
+              "window_months": 6
+            },
+            "explanation": "The six-month count covers lender enquiries reported in this observation.",
+            "affected_account_keys": [],
+            "data_completeness": "complete"
+          },
+          "credit_mix": {
+            "factor_id": "credit_mix",
+            "status": "descriptive",
+            "metrics": {
+              "balance_paise_by_group": {
+                "revolving": 500000,
+                "installment": 0,
+                "typically_secured": 0,
+                "typically_unsecured": 0,
+                "security_unknown": 500000
+              }
+            },
+            "explanation": "Balances are grouped separately by structure and typical security. Collateral is not recorded.",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "data_completeness": "complete"
+          },
+          "data_completeness": {
+            "factor_id": "data_completeness",
+            "status": "complete",
+            "metrics": {
+              "issues": [],
+              "bureau_score_reported": false
+            },
+            "explanation": "0 items to check in the observations used by these rules.",
+            "affected_account_keys": [],
+            "data_completeness": "complete"
+          }
+        }
+      }
+    }
+  },
+  "actions": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3/actions",
+    "status": 200,
+    "response": {
+      "data": {
+        "snapshot_id": 4,
+        "profile_id": 3,
+        "source": "manual",
+        "financial_goal": "Reduce card balance",
+        "capacity": {
+          "monthly_budget_paise": 100000,
+          "contractual_lower_bound_paise": 20000,
+          "payment_data_issues": [],
+          "with_targets_lower_bound_paise": 200000,
+          "contractual_shortfall_at_least_paise": 0,
+          "with_targets_shortfall_at_least_paise": 100000,
+          "basis": "Lower bounds assume overlapping payments on the same account. Confirm billed amounts and essential expenses before deciding what is affordable."
+        },
+        "actions": [
+          {
+            "status": "pending",
+            "action_key": "4.upcoming",
+            "category": "upcoming",
+            "priority": 2,
+            "title": "Prepare for upcoming payments",
+            "explanation": "1 accounts have a payment due in the observation window. Your stated goal: Reduce card balance",
+            "evidence": {
+              "everyday": {
+                "overdue_amount_paise": 0,
+                "days_past_due": 0,
+                "next_payment_due_date": "2026-10-10",
+                "scheduled_amount_paise": 20000,
+                "due_in_window": true
+              }
+            },
+            "suggested_action": "Check each statement and set a reminder for its due date.",
+            "target_amount_paise": 20000,
+            "timeframe": "Before each listed due date",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "completed_at": null,
+            "financially_verified": false,
+            "research_reference": "https://www.cibil.com/blog/all-you-need-to-know-about-cibil-score"
+          },
+          {
+            "status": "pending",
+            "action_key": "4.utilization",
+            "category": "utilization",
+            "priority": 4,
+            "title": "Review revolving balances",
+            "explanation": "1 accounts exceed the 30% application target. Your stated goal: Reduce card balance",
+            "evidence": {
+              "accounts": {
+                "everyday": {
+                  "balance_paise": 500000,
+                  "limit_paise": 1000000,
+                  "percent": 50.0,
+                  "status": "moderate",
+                  "hypothetical_target_paise": 200000
+                }
+              },
+              "target_percent": 30,
+              "hypothetical": true,
+              "with_targets_shortfall_at_least_paise": 100000
+            },
+            "suggested_action": "Protect essential expenses and contractual payments first. Recheck balances before any extra repayment. The hypothetical targets exceed this month's capacity.",
+            "target_amount_paise": 200000,
+            "timeframe": "After confirming contractual obligations",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "completed_at": null,
+            "financially_verified": false,
+            "research_reference": "https://www.cibil.com/blog/all-you-need-to-know-about-cibil-score"
+          }
+        ]
+      }
+    }
+  },
+  "set_action_progress": {
+    "method": "PATCH",
+    "path": "/api/v1/profiles/3/actions/4.upcoming",
+    "request_body": {
+      "status": "user_completed"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "status": "user_completed",
+        "action_key": "4.upcoming",
+        "category": "upcoming",
+        "priority": 2,
+        "title": "Prepare for upcoming payments",
+        "explanation": "1 accounts have a payment due in the observation window. Your stated goal: Reduce card balance",
+        "evidence": {
+          "everyday": {
+            "overdue_amount_paise": 0,
+            "days_past_due": 0,
+            "next_payment_due_date": "2026-10-10",
+            "scheduled_amount_paise": 20000,
+            "due_in_window": true
+          }
+        },
+        "suggested_action": "Check each statement and set a reminder for its due date.",
+        "target_amount_paise": 20000,
+        "timeframe": "Before each listed due date",
+        "affected_account_keys": [
+          "everyday"
+        ],
+        "completed_at": "2026-12-23T11:14:34.725847Z",
+        "financially_verified": false,
+        "research_reference": "https://www.cibil.com/blog/all-you-need-to-know-about-cibil-score"
+      }
+    }
+  },
+  "compare_repayments": {
+    "method": "POST",
+    "path": "/api/v1/profiles/3/repayment-plans/compare",
+    "request_body": {
+      "budget_paise": 100000,
+      "horizon_days": 30
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "profile_id": 3,
+        "snapshot_id": 4,
+        "source": "manual",
+        "observation_date": "2026-10-01",
+        "budget_paise": 100000,
+        "horizon_days": 30,
+        "assessment": "known_obligations_covered",
+        "known_contractual_obligations_paise": 20000,
+        "budget_shortfall_paise": 0,
+        "discretionary_capacity_paise": 80000,
+        "potentially_overlapping_keys": [],
+        "obligation_data_issues": [],
+        "guidance": "Confirm billed amounts and reserve living expenses before using any discretionary capacity.",
+        "assumptions": [
+          "One budget for the entire window. Only the next recorded due date is available for each account.",
+          "Same-account arrears may be included in the scheduled payment. Confirm the contractual lower bound with lenders.",
+          "Hypothetical balances assume payments reduce principal immediately, with no new spending, interest or fees. Only open revolving accounts receive extra payments because installment prepayment terms are unavailable.",
+          "Monthly interest exposure uses known annual percentage rates divided by 12. Actual lender charges depend on billing rules, fees, taxes and payment timing."
+        ],
+        "strategies": [
+          {
+            "strategy": "obligations_first",
+            "explanation": "Reserve cash after observed requirements. Remaining balances may continue accruing interest.",
+            "conditional": false,
+            "limitations": [],
+            "allocations": [
+              {
+                "account_key": "everyday",
+                "before_balance_paise": 500000,
+                "after_balance_paise": 480000,
+                "reported_overdue_paise": 0,
+                "days_past_due": 0,
+                "next_payment_due_date": "2026-10-10",
+                "due_in_window": true,
+                "upcoming_payment_paise": 20000,
+                "known_obligation_paise": 20000,
+                "contractual_payment_paise": 20000,
+                "discretionary_payment_paise": 0,
+                "remaining_known_obligation_paise": 0,
+                "monthly_interest_reduction_paise": 400
+              }
+            ],
+            "contractual_payment_paise": 20000,
+            "discretionary_payment_paise": 0,
+            "allocated_paise": 20000,
+            "unallocated_paise": 80000,
+            "remaining_known_obligations_paise": 0,
+            "budget_shortfall_paise": 0,
+            "before_utilization": {
+              "individual_percent": {
+                "everyday": 50.0
+              },
+              "aggregate_percent": 50.0,
+              "maximum_percent": 50.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "after_utilization": {
+              "individual_percent": {
+                "everyday": 48.0
+              },
+              "aggregate_percent": 48.0,
+              "maximum_percent": 48.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "estimated_monthly_interest_reduction_paise": 400,
+            "missing_apr_keys": [],
+            "hypothetically_cleared_keys": []
+          },
+          {
+            "strategy": "debt_avalanche",
+            "explanation": "Prioritize higher known APRs to reduce illustrative interest exposure. Smaller accounts may stay open longer.",
+            "conditional": false,
+            "limitations": [],
+            "allocations": [
+              {
+                "account_key": "everyday",
+                "before_balance_paise": 500000,
+                "after_balance_paise": 400000,
+                "reported_overdue_paise": 0,
+                "days_past_due": 0,
+                "next_payment_due_date": "2026-10-10",
+                "due_in_window": true,
+                "upcoming_payment_paise": 20000,
+                "known_obligation_paise": 20000,
+                "contractual_payment_paise": 20000,
+                "discretionary_payment_paise": 80000,
+                "remaining_known_obligation_paise": 0,
+                "monthly_interest_reduction_paise": 2000
+              }
+            ],
+            "contractual_payment_paise": 20000,
+            "discretionary_payment_paise": 80000,
+            "allocated_paise": 100000,
+            "unallocated_paise": 0,
+            "remaining_known_obligations_paise": 0,
+            "budget_shortfall_paise": 0,
+            "before_utilization": {
+              "individual_percent": {
+                "everyday": 50.0
+              },
+              "aggregate_percent": 50.0,
+              "maximum_percent": 50.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "after_utilization": {
+              "individual_percent": {
+                "everyday": 40.0
+              },
+              "aggregate_percent": 40.0,
+              "maximum_percent": 40.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "estimated_monthly_interest_reduction_paise": 2000,
+            "missing_apr_keys": [],
+            "hypothetically_cleared_keys": []
+          },
+          {
+            "strategy": "debt_snowball",
+            "explanation": "Prioritize smaller remaining balances to clear them sooner. Higher-rate balances may remain.",
+            "conditional": false,
+            "limitations": [],
+            "allocations": [
+              {
+                "account_key": "everyday",
+                "before_balance_paise": 500000,
+                "after_balance_paise": 400000,
+                "reported_overdue_paise": 0,
+                "days_past_due": 0,
+                "next_payment_due_date": "2026-10-10",
+                "due_in_window": true,
+                "upcoming_payment_paise": 20000,
+                "known_obligation_paise": 20000,
+                "contractual_payment_paise": 20000,
+                "discretionary_payment_paise": 80000,
+                "remaining_known_obligation_paise": 0,
+                "monthly_interest_reduction_paise": 2000
+              }
+            ],
+            "contractual_payment_paise": 20000,
+            "discretionary_payment_paise": 80000,
+            "allocated_paise": 100000,
+            "unallocated_paise": 0,
+            "remaining_known_obligations_paise": 0,
+            "budget_shortfall_paise": 0,
+            "before_utilization": {
+              "individual_percent": {
+                "everyday": 50.0
+              },
+              "aggregate_percent": 50.0,
+              "maximum_percent": 50.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "after_utilization": {
+              "individual_percent": {
+                "everyday": 40.0
+              },
+              "aggregate_percent": 40.0,
+              "maximum_percent": 40.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "estimated_monthly_interest_reduction_paise": 2000,
+            "missing_apr_keys": [],
+            "hypothetically_cleared_keys": []
+          },
+          {
+            "strategy": "utilization_optimizer",
+            "explanation": "Lower the highest covered revolving utilization. Interest rates do not determine this order.",
+            "conditional": false,
+            "limitations": [],
+            "allocations": [
+              {
+                "account_key": "everyday",
+                "before_balance_paise": 500000,
+                "after_balance_paise": 400000,
+                "reported_overdue_paise": 0,
+                "days_past_due": 0,
+                "next_payment_due_date": "2026-10-10",
+                "due_in_window": true,
+                "upcoming_payment_paise": 20000,
+                "known_obligation_paise": 20000,
+                "contractual_payment_paise": 20000,
+                "discretionary_payment_paise": 80000,
+                "remaining_known_obligation_paise": 0,
+                "monthly_interest_reduction_paise": 2000
+              }
+            ],
+            "contractual_payment_paise": 20000,
+            "discretionary_payment_paise": 80000,
+            "allocated_paise": 100000,
+            "unallocated_paise": 0,
+            "remaining_known_obligations_paise": 0,
+            "budget_shortfall_paise": 0,
+            "before_utilization": {
+              "individual_percent": {
+                "everyday": 50.0
+              },
+              "aggregate_percent": 50.0,
+              "maximum_percent": 50.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "after_utilization": {
+              "individual_percent": {
+                "everyday": 40.0
+              },
+              "aggregate_percent": 40.0,
+              "maximum_percent": 40.0,
+              "covered_count": 1,
+              "eligible_count": 1
+            },
+            "estimated_monthly_interest_reduction_paise": 2000,
+            "missing_apr_keys": [],
+            "hypothetically_cleared_keys": []
+          }
+        ]
+      }
+    }
+  },
+  "roadmap": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3/roadmap?strategy=utilization_optimizer",
+    "status": 200,
+    "response": {
+      "data": {
+        "profile_id": 3,
+        "snapshot_id": 4,
+        "source": "manual",
+        "observation_date": "2026-10-01",
+        "financial_goal": "Reduce card balance",
+        "budget_paise": 100000,
+        "contractual_lower_bound_paise": 20000,
+        "shortfall_at_least_paise": 0,
+        "recommendations": [
+          {
+            "status": "user_completed",
+            "action_key": "4.upcoming",
+            "category": "upcoming",
+            "priority": 2,
+            "title": "Prepare for upcoming payments",
+            "explanation": "1 accounts have a payment due in the observation window. Your stated goal: Reduce card balance",
+            "evidence": {
+              "everyday": {
+                "overdue_amount_paise": 0,
+                "days_past_due": 0,
+                "next_payment_due_date": "2026-10-10",
+                "scheduled_amount_paise": 20000,
+                "due_in_window": true
+              }
+            },
+            "suggested_action": "Check each statement and set a reminder for its due date.",
+            "target_amount_paise": 20000,
+            "timeframe": "Before each listed due date",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "completed_at": "2026-12-23T11:14:34.725847Z",
+            "financially_verified": false,
+            "research_reference": "https://www.cibil.com/blog/all-you-need-to-know-about-cibil-score"
+          },
+          {
+            "status": "pending",
+            "action_key": "4.utilization",
+            "category": "utilization",
+            "priority": 4,
+            "title": "Review revolving balances",
+            "explanation": "1 accounts exceed the 30% application target. Your stated goal: Reduce card balance",
+            "evidence": {
+              "accounts": {
+                "everyday": {
+                  "balance_paise": 500000,
+                  "limit_paise": 1000000,
+                  "percent": 50.0,
+                  "status": "moderate",
+                  "hypothetical_target_paise": 200000
+                }
+              },
+              "target_percent": 30,
+              "hypothetical": true,
+              "with_targets_shortfall_at_least_paise": 100000
+            },
+            "suggested_action": "Protect essential expenses and contractual payments first. Recheck balances before any extra repayment. The hypothetical targets exceed this month's capacity.",
+            "target_amount_paise": 200000,
+            "timeframe": "After confirming contractual obligations",
+            "affected_account_keys": [
+              "everyday"
+            ],
+            "completed_at": null,
+            "financially_verified": false,
+            "research_reference": "https://www.cibil.com/blog/all-you-need-to-know-about-cibil-score"
+          }
+        ],
+        "selected_strategy": "utilization_optimizer",
+        "milestones": [
+          {
+            "day": 30,
+            "review_date": "2026-10-31",
+            "target": "Reconcile every reported payment due within the window with its lender statement.",
+            "suggested_actions": [
+              "Verify the reported completion against a statement: Prepare for upcoming payments",
+              "Compare at least ₹200.00 due with your ₹1,000.00 budget."
+            ],
+            "depends_on": [
+              "Baseline snapshot and current lender statements"
+            ],
+            "review_checkpoint": "Check receipts, due dates and lender responses. Address due dates before the review date.",
+            "linked_action_keys": [
+              "4.upcoming"
+            ]
+          },
+          {
+            "day": 60,
+            "review_date": "2026-11-30",
+            "target": "Reconcile one new statement cycle and record the status of each follow-up action.",
+            "suggested_actions": [
+              "Compare the next statement with the covered utilization baseline of 50.0%.",
+              "Protect essential expenses and contractual payments first. Recheck balances before any extra repayment. The hypothetical targets exceed this month's capacity.",
+              "Compare actual receipts with the selected utilization optimizer scenario: ₹200.00 for obligations and ₹800.00 in additional payments. This comparison uses the original budget once."
+            ],
+            "depends_on": [
+              "Day 30 payment reconciliation",
+              "Updated balances, limits and budget"
+            ],
+            "review_checkpoint": "Record observed results and rerun the comparison with currently available funds.",
+            "linked_action_keys": [
+              "4.utilization"
+            ]
+          },
+          {
+            "day": 90,
+            "review_date": "2026-12-30",
+            "target": "Document progress toward your stated goal — Reduce card balance",
+            "suggested_actions": [
+              "Compare each covered card's updated balance and limit with its original statement.",
+              "Record a new dated snapshot when updated observations are available."
+            ],
+            "depends_on": [
+              "Day 60 review",
+              "Fresh account evidence"
+            ],
+            "review_checkpoint": "Compare the two observations and carry unresolved actions into the next review.",
+            "linked_action_keys": [
+              "4.upcoming",
+              "4.utilization"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "custom_utilization": {
+    "method": "POST",
+    "path": "/api/v1/profiles/3/simulations/utilization?snapshot_id=4",
+    "request_body": {
+      "repayments_paise": {
+        "everyday": 50000
+      }
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "profile_id": 3,
+        "snapshot_id": 4,
+        "source": "manual",
+        "observation_date": "2026-10-01",
+        "budget_paise": 100000,
+        "known_contractual_reserve_paise": 20000,
+        "discretionary_capacity_paise": 80000,
+        "total_custom_repayment_paise": 50000,
+        "balances": [
+          {
+            "account_key": "everyday",
+            "before_balance_paise": 500000,
+            "repayment_paise": 50000,
+            "after_balance_paise": 450000,
+            "monthly_interest_reduction_paise": 1000
+          }
+        ],
+        "before_utilization": {
+          "individual_percent": {
+            "everyday": 50.0
+          },
+          "aggregate_percent": 50.0,
+          "maximum_percent": 50.0,
+          "covered_count": 1,
+          "eligible_count": 1
+        },
+        "after_utilization": {
+          "individual_percent": {
+            "everyday": 45.0
+          },
+          "aggregate_percent": 45.0,
+          "maximum_percent": 45.0,
+          "covered_count": 1,
+          "eligible_count": 1
+        },
+        "monthly_interest_reduction_paise": 1000,
+        "missing_apr_keys": [],
+        "limitations": [
+          "Only submitted extra payments change the hypothetical balances. Contractual amounts are reserved separately.",
+          "Known obligations assume overlap within each account. Confirm actual billed amounts.",
+          "Percentages cover reported limits. Exposure changes cover known APRs divided by 12, assuming immediate principal reduction and no new spending, fees or interest. Actual charges depend on billing and timing."
+        ]
+      }
+    }
+  },
+  "loan_comparison": {
+    "method": "POST",
+    "path": "/api/v1/calculators/loan-comparison",
+    "request_body": {
+      "principal_paise": 100000,
+      "current_annual_rate_pct": "12",
+      "alternative_annual_rate_pct": "0",
+      "tenure_months": 2,
+      "switching_cost_paise": 100
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "principal_paise": 100000,
+        "tenure_months": 2,
+        "current": {
+          "annual_rate_pct": "12",
+          "emi_paise": 50751,
+          "total_interest_paise": 1502,
+          "total_repayment_paise": 101502,
+          "schedule": [
+            {
+              "month": 1,
+              "opening_balance_paise": 100000,
+              "payment_paise": 50751,
+              "interest_paise": 1000,
+              "principal_paise": 49751,
+              "closing_balance_paise": 50249
+            },
+            {
+              "month": 2,
+              "opening_balance_paise": 50249,
+              "payment_paise": 50751,
+              "interest_paise": 502,
+              "principal_paise": 50249,
+              "closing_balance_paise": 0
+            }
+          ]
+        },
+        "alternative": {
+          "annual_rate_pct": "0",
+          "emi_paise": 50000,
+          "total_interest_paise": 0,
+          "total_repayment_paise": 100000,
+          "schedule": [
+            {
+              "month": 1,
+              "opening_balance_paise": 100000,
+              "payment_paise": 50000,
+              "interest_paise": 0,
+              "principal_paise": 50000,
+              "closing_balance_paise": 50000
+            },
+            {
+              "month": 2,
+              "opening_balance_paise": 50000,
+              "payment_paise": 50000,
+              "interest_paise": 0,
+              "principal_paise": 50000,
+              "closing_balance_paise": 0
+            }
+          ]
+        },
+        "upfront_cost_paise": 100,
+        "alternative_total_outlay_paise": 100100,
+        "monthly_emi_difference_paise": 751,
+        "gross_interest_savings_paise": 1502,
+        "net_savings_paise": 1402,
+        "break_even_month": 1,
+        "assumptions": [
+          "Both scenarios use the supplied nominal fixed rates, identical principal and tenure, and end-of-month payments. All amounts are INR paise.",
+          "Round the EMI and each month's interest half-up to a paise. The final payment clears the balance.",
+          "Switching and processing costs are paid upfront. Break-even uses undiscounted scheduled cash flows.",
+          "Hypothetical comparison only. Regulatory APR, lender quotations and refinancing eligibility require separate assessment."
+        ]
+      }
+    }
+  },
+  "missing_profile": {
+    "method": "GET",
+    "path": "/api/v1/profiles/999",
+    "status": 404,
+    "response": {
+      "error": {
+        "code": "not_found",
+        "message": "Profile not found"
+      }
+    }
+  },
+  "duplicate_observation": {
+    "method": "POST",
+    "path": "/api/v1/profiles/3/snapshots",
+    "request_body": {
+      "observation_date": "2026-09-30",
+      "monthly_repayment_budget_paise": 100000,
+      "enquiries_last_6_months": 0,
+      "payment_history": {
+        "payments_on_time": 12,
+        "payments_due": 12
+      },
+      "accounts": [
+        {
+          "account_key": "everyday",
+          "lender_alias": "Example card",
+          "account_type": "credit_card",
+          "account_status": "open",
+          "opening_date": "2025-01-01",
+          "outstanding_balance_paise": 500000,
+          "credit_limit_paise": 1000000,
+          "minimum_payment_paise": 20000,
+          "next_payment_due_date": "2026-10-10",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "annual_interest_rate_pct": 24
+        }
+      ]
+    },
+    "status": 409,
+    "response": {
+      "error": {
+        "code": "duplicate_observation",
+        "message": "A snapshot already exists for that date"
+      }
+    }
+  },
+  "over_budget": {
+    "method": "POST",
+    "path": "/api/v1/profiles/3/simulations/utilization",
+    "request_body": {
+      "repayments_paise": {
+        "everyday": 90000
+      }
+    },
+    "status": 422,
+    "response": {
+      "error": {
+        "code": "invalid_input",
+        "message": "Check the supplied fields",
+        "fields": [
+          {
+            "location": [
+              "body",
+              "repayments_paise"
+            ],
+            "message": "Extra repayments exceed the budget remaining after known obligations"
+          }
+        ]
+      }
+    }
+  }
+}

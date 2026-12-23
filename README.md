@@ -1,0 +1,61 @@
+# CreditPilot
+
+**Understand your credit. Improve it. Unlock better borrowing opportunities.**
+
+## Problem and proposed solution
+
+Sure Financials' internship assignment asks for a solution that helps users improve their credit score. CreditPilot helps a consumer move from a credit profile to an action they can take. For example, someone carrying a card balance could see how much of their limit they use, explore a repayment and save an action to track over time.
+
+The planned MVP supports manual entry and synthetic demo profiles, a five-factor credit health dashboard, personalized actions, repayment simulations, loan EMI and interest comparisons, and persistent progress history. Bureau scores carry their source and date. CreditPilot's own assessment describes credit health separately.
+
+## Technology
+
+| Component | Planned stack |
+| --- | --- |
+| Web client | React, TypeScript, Vite, Tailwind CSS, Lucide React, Recharts |
+| Local API and storage | Python, FastAPI, Pydantic, SQLAlchemy, SQLite |
+| Backend tests | Pytest |
+| Optional assistant | Groq API accessed by the backend |
+
+## Project status
+
+The backend supports profile onboarding, four synthetic demo templates and persistent account-level observations. It compares four repayment strategies under one budget and generates a personalized 90-day roadmap from the selected observation and recommendation progress.
+
+### Run the backend locally
+
+From the repository root in PowerShell with Python 3.10:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q backend/tests
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs). To exercise a complete flow in a second PowerShell terminal:
+
+```powershell
+$api = 'http://127.0.0.1:8000/api/v1'
+Invoke-RestMethod "$api/health"
+$demo = Invoke-RestMethod -Method Post "$api/profiles/from-demo/three-cards"
+Invoke-RestMethod "$api/profiles/$($demo.data.id)/snapshots/latest"
+Invoke-RestMethod "$api/profiles/$($demo.data.id)/analysis"
+Invoke-RestMethod "$api/profiles/$($demo.data.id)/actions"
+Invoke-RestMethod -Method Post "$api/profiles/$($demo.data.id)/repayment-plans/compare" -ContentType 'application/json' -Body '{"budget_paise":1800000,"horizon_days":30}'
+Invoke-RestMethod "$api/profiles/$($demo.data.id)/roadmap?strategy=utilization_optimizer"
+```
+
+SQLite creates `creditpilot.db` in the launch directory. To override settings, set `$env:DATABASE_URL` to a file-backed SQLite URL and `$env:CORS_ORIGINS` to comma-separated origins before launch. The app reads process environment variables. Tests use temporary databases. Enter aliases only and omit personal identification and account numbers.
+
+- [Project requirements and constraints](PROJECT_CONTEXT.md)
+- [Development phases and acceptance checks](TASKS.md)
+- [Implemented architecture and API](docs/ARCHITECTURE.md)
+- [Complete frontend request and response examples](docs/API_EXAMPLES.json)
+- [Research references](docs/RESEARCH.md)
+
+The simulation backend now includes custom revolving repayments and fixed-rate loan comparisons. Append `?fresh=true` to demo creation to open a new synthetic profile dated today. The default demo remains dated for reproducibility.
+
+```powershell
+Invoke-RestMethod -Method Post "$api/profiles/$($demo.data.id)/simulations/utilization" -ContentType 'application/json' -Body '{"repayments_paise":{"daily":300000,"travel":200000}}'
+Invoke-RestMethod -Method Post "$api/calculators/loan-comparison" -ContentType 'application/json' -Body '{"principal_paise":10000000,"current_annual_rate_pct":"12","alternative_annual_rate_pct":"9","tenure_months":24,"switching_cost_paise":60000,"processing_cost_paise":40000}'
+```

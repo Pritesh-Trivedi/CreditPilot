@@ -1,0 +1,204 @@
+[
+  {
+    "template_id": "three-cards",
+    "display_name": "Mira",
+    "financial_goal": "Reduce the balances on my three cards.",
+    "source": "synthetic",
+    "initial_snapshot": {
+      "observation_date": "2026-09-30",
+      "monthly_repayment_budget_paise": 1800000,
+      "enquiries_last_6_months": 2,
+      "payment_history": {
+        "window_months": 12,
+        "payments_due": 36,
+        "payments_on_time": 36
+      },
+      "bureau_name": "CIBIL",
+      "bureau_score": 702,
+      "score_observation_date": "2026-09-30",
+      "accounts": [
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "daily",
+          "lender_alias": "Maple",
+          "account_type": "credit_card",
+          "opening_date": "2022-04-12",
+          "outstanding_balance_paise": 9100000,
+          "credit_limit_paise": 10000000,
+          "minimum_payment_paise": 455000,
+          "annual_interest_rate_pct": 39
+        },
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "travel",
+          "lender_alias": "Cedar",
+          "account_type": "credit_card",
+          "opening_date": "2024-02-11",
+          "outstanding_balance_paise": 4950000,
+          "credit_limit_paise": 5000000,
+          "minimum_payment_paise": 247500,
+          "annual_interest_rate_pct": 42
+        },
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "backup",
+          "lender_alias": "Elm",
+          "account_type": "credit_card",
+          "opening_date": "2025-04-10",
+          "outstanding_balance_paise": 3500000,
+          "credit_limit_paise": 4000000,
+          "minimum_payment_paise": 175000,
+          "annual_interest_rate_pct": 36
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "overdue",
+    "display_name": "Arun",
+    "financial_goal": "Catch up on overdue payments within my monthly budget.",
+    "source": "synthetic",
+    "initial_snapshot": {
+      "observation_date": "2026-09-30",
+      "monthly_repayment_budget_paise": 650000,
+      "enquiries_last_6_months": 3,
+      "payment_history": {
+        "window_months": 12,
+        "payments_due": 24,
+        "payments_on_time": 20
+      },
+      "bureau_name": "CIBIL",
+      "bureau_score": 604,
+      "score_observation_date": "2026-09-30",
+      "accounts": [
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 160000,
+          "days_past_due": 20,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "daily",
+          "lender_alias": "Maple",
+          "account_type": "credit_card",
+          "opening_date": "2023-04-01",
+          "outstanding_balance_paise": 4200000,
+          "credit_limit_paise": 4000000,
+          "minimum_payment_paise": 320000,
+          "annual_interest_rate_pct": 42
+        },
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 480000,
+          "days_past_due": 15,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "term",
+          "lender_alias": "Birch",
+          "account_type": "personal_loan",
+          "opening_date": "2024-08-12",
+          "outstanding_balance_paise": 8500000,
+          "emi_paise": 480000,
+          "annual_interest_rate_pct": 16
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "thin-file",
+    "display_name": "Diya",
+    "financial_goal": "Build a record of on-time payments on my first card.",
+    "source": "synthetic",
+    "initial_snapshot": {
+      "observation_date": "2026-09-30",
+      "monthly_repayment_budget_paise": 300000,
+      "enquiries_last_6_months": 1,
+      "payment_history": {
+        "window_months": 12,
+        "payments_due": 1,
+        "payments_on_time": 1
+      },
+      "bureau_name": null,
+      "bureau_score": null,
+      "score_observation_date": null,
+      "accounts": [
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "first",
+          "lender_alias": "Elm",
+          "account_type": "credit_card",
+          "opening_date": "2026-08-18",
+          "outstanding_balance_paise": 180000,
+          "credit_limit_paise": 2000000,
+          "minimum_payment_paise": 20000,
+          "annual_interest_rate_pct": 36
+        }
+      ]
+    }
+  },
+  {
+    "template_id": "home-buyer",
+    "display_name": "Kabir",
+    "financial_goal": "Prepare for a home loan while keeping repayments affordable.",
+    "source": "synthetic",
+    "initial_snapshot": {
+      "observation_date": "2026-09-30",
+      "monthly_repayment_budget_paise": 4200000,
+      "enquiries_last_6_months": 0,
+      "payment_history": {
+        "window_months": 12,
+        "payments_due": 24,
+        "payments_on_time": 24
+      },
+      "bureau_name": "CIBIL",
+      "bureau_score": 814,
+      "score_observation_date": "2026-09-30",
+      "accounts": [
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "daily",
+          "lender_alias": "Cedar",
+          "account_type": "credit_card",
+          "opening_date": "2018-03-19",
+          "outstanding_balance_paise": 1200000,
+          "credit_limit_paise": 18000000,
+          "minimum_payment_paise": 60000,
+          "annual_interest_rate_pct": 30
+        },
+        {
+          "account_status": "open",
+          "overdue_amount_paise": 0,
+          "days_past_due": 0,
+          "date_reported": "2026-09-30",
+          "next_payment_due_date": "2026-10-10",
+          "account_key": "car",
+          "lender_alias": "Birch",
+          "account_type": "auto_loan",
+          "opening_date": "2023-07-05",
+          "outstanding_balance_paise": 18600000,
+          "emi_paise": 1120000,
+          "annual_interest_rate_pct": 9.5
+        }
+      ]
+    }
+  }
+]
