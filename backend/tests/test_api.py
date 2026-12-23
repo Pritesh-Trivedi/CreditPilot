@@ -37,7 +37,7 @@ def test_startup_contract_and_cors(client):
     assert data(client.get(API + "/health")) == {"status": "ok"}
     assert client.get("/docs").status_code == 200
     paths = client.get("/openapi.json").json()["paths"]
-    assert sum(len(operations) for operations in paths.values()) == 17
+    assert sum(len(operations) for operations in paths.values()) == 20
     response = client.options(PROFILES, headers={"Origin": "http://localhost:5173",
                               "Access-Control-Request-Method": "POST"})
     assert response.headers["access-control-allow-origin"] == "http://localhost:5173"

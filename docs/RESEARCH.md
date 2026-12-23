@@ -38,3 +38,9 @@ CreditPilot defines six months for enquiry counts and twelve months for payment 
 Minimizing the maximum covered card utilization under a single integer-paise budget is CreditPilot's own objective. Its optimality concerns that mathematical measure alone. The overlap lower bound, tie order, partial funding example and 30/60/90-day review schedule are also application choices.
 
 The utilization bands, 30% hypothetical target, 30-day upcoming window, three-enquiry review trigger, 12-month short-history threshold, action order and capacity comparisons are CreditPilot design decisions. Their purpose is to organize evidence and prompt review. They cannot predict a bureau score change or determine approval. [Exact rules and limitations](ARCHITECTURE.md)
+
+## Credit Copilot (Groq) references
+
+- [Groq Quickstart](https://console.groq.com/docs/quickstart) and [Groq Models](https://console.groq.com/docs/models): OpenAI-compatible Chat Completions endpoint (`https://api.groq.com/openai/v1/chat/completions`) and `llama-3.3-70b-versatile` model availability.
+- [Groq Structured Outputs](https://console.groq.com/docs/structured-outputs): `response_format` JSON mode paired with server-side Pydantic validation.
+- [Groq Rate Limits](https://console.groq.com/docs/rate-limits), [Your Data](https://console.groq.com/docs/your-data), and [Security Onboarding](https://console.groq.com/docs/production-readiness/security-onboarding): Server-side key isolation, request timeouts, rate limiting, data minimization, and explicit consent for personal profiles.

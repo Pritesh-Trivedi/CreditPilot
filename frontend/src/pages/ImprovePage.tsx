@@ -14,6 +14,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Disclosure } from '../components/ui/Disclosure';
 import { ProvenanceBanner } from '../components/ui/ProvenanceBanner';
+import { ReportDownloadButton } from '../components/ui/ReportDownloadButton';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/ui/StateViews';
 import { formatDate, formatDateTime, formatINR, strategyLabel } from '../lib/format';
 import type { ActionItem, ActionPlan, Roadmap, StrategyName } from '../types/api';
@@ -180,12 +181,19 @@ export function ImprovePage() {
             Prioritized steps ordered by urgency, paired with a 90-day review timeline.
           </p>
         </div>
-        <Link to="/repayment-lab">
-          <Button variant="primary" size="md">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-            Simulate in Repayment Lab
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ReportDownloadButton
+            profileId={activeProfile.id}
+            snapshotId={activeSnapshot.id}
+            strategy={selectedStrategy === '' ? null : selectedStrategy}
+          />
+          <Link to="/repayment-lab">
+            <Button variant="primary" size="md">
+              <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+              Simulate in Repayment Lab
+            </Button>
+          </Link>
+        </div>
       </div>
 
       <ProvenanceBanner

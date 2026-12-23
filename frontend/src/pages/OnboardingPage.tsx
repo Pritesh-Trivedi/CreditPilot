@@ -68,6 +68,7 @@ export function OnboardingPage() {
   const { profiles, refreshProfiles, selectProfile } = useWorkspace();
 
   const [templates, setTemplates] = useState<DemoTemplate[]>([]);
+  const [publicDemoMode, setPublicDemoMode] = useState(false);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [templateNetworkError, setTemplateNetworkError] = useState(false);
@@ -113,6 +114,10 @@ export function OnboardingPage() {
       .finally(() => {
         if (!controller.signal.aborted) setLoadingTemplates(false);
       });
+    api
+      .getAssistantStatus(controller.signal)
+      .then((s) => setPublicDemoMode(Boolean(s.public_demo_mode)))
+      .catch(() => {});
     return () => controller.abort();
   }, []);
 
@@ -406,7 +411,16 @@ export function OnboardingPage() {
           )}
         </section>
 
-        {/* Manual Profile Creation — Logical Sections */}
+        {/* Manual Profile Creation — Hidden in Public Demo Mode */}
+        {publicDemoMode ? (
+          <section className="border-t border-border pt-8 text-xs text-ink-muted">
+            <p>
+              <strong>Public Demo Mode:</strong> Manual personal profile entry is disabled on this
+              hosted demo so visitors only explore isolated synthetic personas. Run CreditPilot
+              locally with <code>PUBLIC_DEMO_MODE=false</code> to enter your own credit records.
+            </p>
+          </section>
+        ) : (
         <section
           aria-labelledby="manual-heading"
           className="border-t border-border pt-10 space-y-6"
@@ -762,6 +776,7 @@ export function OnboardingPage() {
             </div>
           </form>
         </section>
+        )}
       </main>
     </div>
   );

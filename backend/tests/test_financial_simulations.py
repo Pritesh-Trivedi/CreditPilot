@@ -162,7 +162,8 @@ def test_frontend_examples_cover_every_operation(client):
         route = next(r for r in client.app.routes if method in r.methods
                      and r.path_regex.fullmatch(urlsplit(entry["path"]).path))
         if entry["status"] < 400:
-            route.response_model.model_validate(entry["response"])
+            if route.response_model is not None:
+                route.response_model.model_validate(entry["response"])
             assert entry["status"] == (route.status_code or 200)
             documented.add((method.lower(), route.path))
         else:

@@ -24,6 +24,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Disclosure } from '../components/ui/Disclosure';
 import { ProvenanceBanner } from '../components/ui/ProvenanceBanner';
+import { ReportDownloadButton } from '../components/ui/ReportDownloadButton';
 import { RupeeInput } from '../components/ui/RupeeInput';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/ui/StateViews';
 import {
@@ -61,7 +62,7 @@ const STRATEGY_OBJECTIVES: Record<StrategyName, { objective: string; tradeoff: s
 };
 
 export function RepaymentLabPage() {
-  const { activeProfile, activeSnapshot, loadingSnapshots } = useWorkspace();
+  const { activeProfile, activeSnapshot, loadingSnapshots, setCopilotContext } = useWorkspace();
 
   const [budgetRupees, setBudgetRupees] = useState('');
   const [horizonDays, setHorizonDays] = useState('30');
@@ -276,15 +277,33 @@ export function RepaymentLabPage() {
     }));
   }, [activeStrategy, accountLookup]);
 
-  const liveCustomTotalPaise = useMemo(() => {
-    let total = 0;
+  const liveCustomMap = useMemo(() => {
+    const map: Record<string, number> = {};
     for (const acc of openRevolvingAccounts) {
       const raw = customInputs[acc.account_key] ?? '0';
       const parsed = raw.trim() === '' ? 0 : parseRupeesToPaise(raw);
-      if (parsed !== null) total += parsed;
+      if (parsed !== null && parsed > 0) map[acc.account_key] = parsed;
     }
-    return total;
+    return map;
   }, [openRevolvingAccounts, customInputs]);
+
+  const liveCustomTotalPaise = useMemo(
+    () => Object.values(liveCustomMap).reduce((a, b) => a + b, 0),
+    [liveCustomMap]
+  );
+
+  // Sync active strategy, budget, horizon, and custom repayments to Copilot
+  useEffect(() => {
+    const parsedBudget = budgetRupees.trim() ? parseRupeesToPaise(budgetRupees) : null;
+    const parsedDays = Number(horizonDays);
+    setCopilotContext({
+      selectedStrategy,
+      scenarioBudgetPaise: parsedBudget,
+      scenarioHorizonDays:
+        Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 365 ? parsedDays : 30,
+      customRepaymentsPaise: Object.keys(liveCustomMap).length > 0 ? liveCustomMap : null,
+    });
+  }, [selectedStrategy, budgetRupees, horizonDays, liveCustomMap, setCopilotContext]);
 
   const liveRemainingDiscretionaryPaise =
     comparison !== null ? comparison.discretionary_capacity_paise - liveCustomTotalPaise : null;
@@ -323,14 +342,28 @@ export function RepaymentLabPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-          <SlidersHorizontal className="h-6 w-6 text-pine" aria-hidden="true" />
-          Repayment Lab
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Compare four ways to allocate your budget—without changing any saved records.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
+            <SlidersHorizontal className="h-6 w-6 text-pine" aria-hidden="true" />
+            Repayment Lab
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Compare four ways to allocate your budget—without changing any saved records.
+          </p>
+        </div>
+        <ReportDownloadButton
+          profileId={activeProfile.id}
+          snapshotId={activeSnapshot.id}
+          strategy={selectedStrategy}
+          budgetPaise={budgetRupees.trim() ? parseRupeesToPaise(budgetRupees) : null}
+          horizonDays={
+            Number.isInteger(Number(horizonDays)) && Number(horizonDays) >= 1 && Number(horizonDays) <= 365
+              ? Number(horizonDays)
+              : 30
+          }
+          label="Download Strategy PDF"
+        />
       </div>
 
       <ProvenanceBanner
@@ -349,8 +382,8 @@ export function RepaymentLabPage() {
           onSubmit={handleCompareSubmit}
           className="rounded-2xl bg-surface border border-border p-5 space-y-4"
         >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-12 sm:items-end">
-            <div className="sm:col-span-5">
+          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+            <div className="flex-1 min-w-[200px]">
               <RupeeInput
                 id="lab-budget"
                 label="Total Window Budget (₹)"
@@ -367,11 +400,11 @@ export function RepaymentLabPage() {
               />
             </div>
 
-            <div className="sm:col-span-4">
+            <div className="shrink-0">
               <label htmlFor="lab-horizon" className="block text-xs font-medium text-ink mb-1">
                 Horizon (Days, 1–365)
               </label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input
                   id="lab-horizon"
                   type="number"
@@ -379,7 +412,7 @@ export function RepaymentLabPage() {
                   max={365}
                   value={horizonDays}
                   onChange={(e) => setHorizonDays(e.target.value)}
-                  className="w-24 rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-ink tabular-nums focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/25"
+                  className="w-20 rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-ink tabular-nums focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/25"
                 />
                 {[30, 60, 90].map((d) => (
                   <button
@@ -398,12 +431,12 @@ export function RepaymentLabPage() {
               </div>
             </div>
 
-            <div className="sm:col-span-3 flex sm:justify-end">
+            <div className="shrink-0">
               <Button
                 type="submit"
                 loading={loadingCompare}
                 loadingLabel="Comparing..."
-                className="w-full sm:w-auto"
+                className="w-full md:w-auto"
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
                 Compare Strategies

@@ -11,6 +11,7 @@ import {
   YAxis,
 } from 'recharts';
 import { api, ApiError } from '../api/client';
+import { useWorkspace } from '../context/WorkspaceContext';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Disclosure } from '../components/ui/Disclosure';
@@ -26,6 +27,7 @@ function formatCompactINR(rupees: number): string {
 }
 
 export function LoanOpportunitiesPage() {
+  const { setCopilotContext } = useWorkspace();
   const [principalRupees, setPrincipalRupees] = useState('500000');
   const [currentRate, setCurrentRate] = useState('14.0');
   const [altRate, setAltRate] = useState('10.5');
@@ -82,6 +84,16 @@ export function LoanOpportunitiesPage() {
         controller.signal
       );
       setResult(res);
+      setCopilotContext({
+        loanScenario: {
+          principal_paise: principalPaise,
+          current_annual_rate_pct: currentRate.trim(),
+          alternative_annual_rate_pct: altRate.trim(),
+          tenure_months: tenure,
+          switching_cost_paise: switchingPaise,
+          processing_cost_paise: processingPaise,
+        },
+      });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       if (err instanceof ApiError) {
@@ -94,7 +106,7 @@ export function LoanOpportunitiesPage() {
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
-  }, [principalRupees, currentRate, altRate, tenureMonths, switchingRupees, processingRupees]);
+  }, [principalRupees, currentRate, altRate, tenureMonths, switchingRupees, processingRupees, setCopilotContext]);
 
   useEffect(() => {
     void runComparison();

@@ -45,8 +45,10 @@
 - [x] Rehearse demo onboarding, factor review, action completion, both calculators and progress after restart.
 - [x] Verify bureau score attribution, hypothetical loan wording and empty or failed request states.
 - [x] Update setup instructions, architecture, project context and this checklist. Prepare the submission before the deadline.
+- [x] Implement downloadable personalized Credit Improvement Report PDF (`GET /api/v1/profiles/{profile_id}/report`) with ReportLab and frontend download controls.
+- [x] Implement public demo session isolation (`PUBLIC_DEMO_MODE=true`), portable DejaVu Sans PDF fonts, Playwright smoke suite, and production configuration hardening.
 
 ## Optional extension — Grounded assistant
 
-- [ ] Proceed only if the core demo is ready. Route Groq calls through the backend with a server-side environment key.
-- [ ] Ground answers in calculated results and test key absence, provider failure and unsupported predictions.
+- [x] Proceed only if the core demo is ready. Route Groq calls through the backend with a server-side environment key.
+- [x] Ground answers in calculated results and test key absence, provider failure and unsupported predictions.

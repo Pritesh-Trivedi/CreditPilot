@@ -19,7 +19,7 @@ The planned MVP supports manual entry and synthetic demo profiles, a five-factor
 
 ## Project status
 
-The backend and responsive React frontend are implemented and integrated. The application supports four synthetic demo personas (with optional `fresh=true` date rebasing), manual profile and observation entry, six-factor credit health analysis, persistent self-reported action tracking, a 90-day roadmap, the Repayment Lab (four-strategy comparison + custom revolving repayment simulator), a fixed-rate loan comparison calculator, and dated observation history.
+The backend and responsive React frontend are implemented and integrated. The application supports four synthetic demo personas (with optional `fresh=true` date rebasing), manual profile and observation entry, six-factor credit health analysis, persistent self-reported action tracking, a 90-day roadmap, the Repayment Lab (four-strategy comparison + custom revolving repayment simulator), a fixed-rate loan comparison calculator, dated observation history, an AI Credit Copilot (Groq + deterministic fallback), and downloadable personalized Credit Improvement Report PDFs (`GET /api/v1/profiles/{profile_id}/report`).
 
 ### Run the backend locally
 
@@ -47,9 +47,36 @@ Set `VITE_API_BASE_URL` if the backend runs on a non-default origin (defaults to
 ```powershell
 cd frontend
 npm run typecheck
-npx eslint src
+npm run lint
 npm run build
 ```
+
+### Public Demo Mode vs Local Mode
+
+- **Local Mode (`PUBLIC_DEMO_MODE=false`, default):** Allows creating personal manual profiles and synthetic demo profiles in a single-user local SQLite database.
+- **Public Demo Mode (`PUBLIC_DEMO_MODE=true`):** Blocks `POST /api/v1/profiles` (HTTP 403), restricts onboarding to the four synthetic demo personas, and isolates each visitor's demo profiles, snapshots, actions, assistant calls, and PDF reports behind an `HttpOnly`, `SameSite=Lax` session cookie (`DEMO_SESSION_COOKIE_NAME`, `COOKIE_SECURE=true` over HTTPS, capped at `DEMO_MAX_PROFILES_PER_SESSION`).
+
+### Production Startup & SQLite Persistence
+
+Build the static frontend (`npm run build` in `frontend/`) and run the FastAPI backend with Uvicorn behind an HTTPS reverse proxy (or host `frontend/dist` on a static CDN with `VITE_API_BASE_URL` pointing to the API origin):
+
+```bash
+export DATABASE_URL=sqlite:////data/creditpilot.db
+export CORS_ORIGINS=https://your-frontend.example.com
+export PUBLIC_DEMO_MODE=true
+export COOKIE_SECURE=true
+export AI_ENABLED=true
+export GROQ_MODEL=openai/gpt-oss-20b
+# export GROQ_API_KEY=gsk_...
+uvicorn backend.app.main:app --host 0.0.0.0 --port 8000
+```
+
+**SQLite limitations:** SQLite is a single-node file-backed database. Production deployments must mount a persistent volume (e.g., `/data/creditpilot.db`) and run a single backend worker process (`--workers 1`) to avoid SQLite write lock contention. Schema changes in future phases will require formal migrations (e.g. Alembic).
+
+### Known Limitations
+
+- Single-node SQLite storage and in-memory per-profile assistant rate limiting assume one backend worker process.
+- CreditPilot does not import bureau PDFs, integrate live bank/bureau APIs, or predict bureau score changes.
 
 Open [Swagger UI](http://127.0.0.1:8000/docs). To exercise a complete flow in a second PowerShell terminal:
 
@@ -64,7 +91,7 @@ Invoke-RestMethod -Method Post "$api/profiles/$($demo.data.id)/repayment-plans/c
 Invoke-RestMethod "$api/profiles/$($demo.data.id)/roadmap?strategy=utilization_optimizer"
 ```
 
-SQLite creates `creditpilot.db` in the launch directory. To override settings, set `$env:DATABASE_URL` to a file-backed SQLite URL and `$env:CORS_ORIGINS` to comma-separated origins before launch. The app reads process environment variables. Tests use temporary databases. Enter aliases only and omit personal identification and account numbers.
+SQLite creates `creditpilot.db` in the launch directory. To override settings, set `$env:DATABASE_URL` to a file-backed SQLite URL and `$env:CORS_ORIGINS` to comma-separated origins before launch. For optional Groq AI Credit Copilot support, set `$env:GROQ_API_KEY`, `$env:GROQ_MODEL` (default `openai/gpt-oss-20b`), and `$env:AI_ENABLED` (default `true`); without a key, the copilot serves grounded deterministic guidance. The app reads process environment variables. Tests use temporary databases. Enter aliases only and omit personal identification and account numbers.
 
 - [Project requirements and constraints](PROJECT_CONTEXT.md)
 - [Development phases and acceptance checks](TASKS.md)

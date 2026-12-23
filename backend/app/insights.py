@@ -17,7 +17,7 @@ from .engines.utilization_simulator import InvalidRepayment, UtilizationRequest,
 from .engines.recommendations import recommend
 from .models import ActionProgress, CreditSnapshot
 from .schemas import ErrorResponse, Result, SnapshotRead
-from .services import MissingResource, read_snapshots
+from .services import MissingResource, get_profile, read_snapshots
 
 router = APIRouter(prefix="/api/v1/profiles/{profile_id}", tags=["Insights"],
                    responses={404: {"model": ErrorResponse}, 422: {"model": ErrorResponse}})
@@ -26,6 +26,7 @@ router = APIRouter(prefix="/api/v1/profiles/{profile_id}", tags=["Insights"],
 def observation(session, profile_id, snapshot_id):
     if snapshot_id is None:
         return read_snapshots(session, profile_id, latest_only=True)
+    get_profile(session, profile_id)
     row = session.scalar(select(CreditSnapshot).where(CreditSnapshot.id == snapshot_id,
                                                       CreditSnapshot.profile_id == profile_id))
     if row is None:

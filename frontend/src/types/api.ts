@@ -318,3 +318,69 @@ export interface ApiErrorDetail {
   message: string;
   fields?: FieldError[] | null;
 }
+
+export type AppPage =
+  | 'overview'
+  | 'health'
+  | 'improve'
+  | 'repayment_lab'
+  | 'loans'
+  | 'journey'
+  | 'profiles'
+  | 'onboarding';
+
+export interface ConversationTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface AssistantStatus {
+  ai_enabled: boolean;
+  provider_configured: boolean;
+  model: string;
+  mode_for_demo: 'groq' | 'deterministic';
+  manual_consent_required: true;
+  public_demo_mode: boolean;
+}
+
+export interface AssistantRequest {
+  question: string;
+  snapshot_id?: number | null;
+  current_page: AppPage;
+  selected_strategy?: StrategyName | null;
+  scenario_budget_paise?: number | null;
+  scenario_horizon_days?: number;
+  custom_repayments_paise?: Record<string, number> | null;
+  loan_scenario?: LoanRequest | null;
+  history?: ConversationTurn[];
+  external_ai_consent?: boolean;
+}
+
+export interface EvidenceItem {
+  id: string;
+  label: string;
+  value: string;
+  route: string;
+}
+
+export interface SuggestedLink {
+  title: string;
+  route: string;
+  reason: string;
+}
+
+export interface AssistantResponse {
+  mode: 'groq' | 'deterministic';
+  fallback_reason: string | null;
+  model: string | null;
+  privacy_notice: string;
+  snapshot_id: number | null;
+  observation_date: string | null;
+  source: DataSource;
+  answer: string;
+  evidence_items: EvidenceItem[];
+  supporting_evidence_ids: string[];
+  suggested_next_actions: SuggestedLink[];
+  follow_up_questions: string[];
+  limitations: string[];
+}

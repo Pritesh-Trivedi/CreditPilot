@@ -131,3 +131,16 @@ The React + TypeScript + Vite frontend lives under `frontend/src/` and communica
 | `pages/LoanOpportunitiesPage.tsx` | Fixed-rate EMI comparison, upfront fees, net savings, break-even month, Recharts amortization chart, and schedule table |
 | `pages/CreditJourneyPage.tsx` | Historical observation timeline, Recharts balance/utilization trends, and new dated observation entry |
 | `pages/ProfileManagementPage.tsx` | Profile switching, goal/name editing, and historical snapshot selection |
+| `components/copilot/CopilotPanel.tsx` | Context-aware Credit Copilot (desktop collapsible right panel, mobile full-screen overlay) |
+
+## Credit Copilot (Groq + deterministic fallback)
+
+The backend exposes `GET /api/v1/assistant/status` and `POST /api/v1/profiles/{profile_id}/assistant` via `assistant_router.py`. `assistant_context.py` builds server-side financial context from existing engines (`credit_health`, `recommendations`, `repayment_optimizer`, `roadmap`, `utilization_simulator`, `loan_savings`) while redacting `display_name` and `lender_alias`. `assistant_service.py` enforces per-profile rate limiting, explicit opt-in consent for manual profiles, prompt-injection checks, Pydantic validation of Groq JSON responses, and deterministic contextual fallback when `GROQ_API_KEY` is absent, disabled, timed out, rate-limited, or malformed.
+
+## Public Demo Mode & Session Isolation
+
+When `PUBLIC_DEMO_MODE=true`, `api.py` blocks manual profile creation (`403 public_demo_restricted`) and issues a random `secrets.token_urlsafe(32)` `HttpOnly`, `SameSite=Lax` cookie (`creditpilot_demo_session`). `db.py` injects `demo_session_id` into `session.info`, and `services.py` / `insights.py` enforce `Profile.session_id == demo_session_id` on all profile, snapshot, action, simulation, assistant, and report operations, returning `404` for cross-session access. `report_service.py` bundles `DejaVuSans.ttf` and `DejaVuSans-Bold.ttf` (`backend/app/fonts/LICENSE`) for portable Linux/Windows `₹` rendering.
+
+## Credit Improvement Report PDF
+
+`report_router.py` exposes `GET /api/v1/profiles/{profile_id}/report` (with optional `snapshot_id`, `strategy`, `budget_paise`, and `horizon_days`). `report_service.py` recomputes all observed factors, actions, repayment comparisons, and 30/60/90-day milestones server-side and renders an in-memory A4 PDF using ReportLab (`SegoeUI` Unicode TTF for `₹` formatting where available), omitting personal identifiers, API keys, and AI conversation history. Frontend download controls with loading, error, and retry states are exposed in `ImprovePage.tsx` and `RepaymentLabPage.tsx` via `ReportDownloadButton.tsx`.

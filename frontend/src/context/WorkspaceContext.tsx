@@ -8,7 +8,15 @@ import React, {
   useState,
 } from 'react';
 import { api, ApiError } from '../api/client';
-import type { ProfileRead, SnapshotRead } from '../types/api';
+import type { LoanRequest, ProfileRead, SnapshotRead, StrategyName } from '../types/api';
+
+export interface CopilotScenarioContext {
+  selectedStrategy?: StrategyName | null;
+  scenarioBudgetPaise?: number | null;
+  scenarioHorizonDays?: number;
+  customRepaymentsPaise?: Record<string, number> | null;
+  loanScenario?: LoanRequest | null;
+}
 
 interface WorkspaceContextValue {
   profiles: ProfileRead[];
@@ -22,6 +30,8 @@ interface WorkspaceContextValue {
   profileError: string | null;
   snapshotError: string | null;
   dataVersion: number;
+  copilotContext: CopilotScenarioContext;
+  setCopilotContext: (patch: CopilotScenarioContext) => void;
   selectProfile: (profileId: number | null) => void;
   selectSnapshot: (snapshotId: number | null) => void;
   refreshProfiles: (preferredProfileId?: number | null) => Promise<void>;
@@ -41,9 +51,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [snapshotError, setSnapshotError] = useState<string | null>(null);
   const [dataVersion, setDataVersion] = useState(0);
+  const [copilotContext, setCopilotContextState] = useState<CopilotScenarioContext>({});
 
   const profileAbortRef = useRef<AbortController | null>(null);
   const snapshotAbortRef = useRef<AbortController | null>(null);
+
+  const setCopilotContext = useCallback((patch: CopilotScenarioContext) => {
+    setCopilotContextState((prev) => ({ ...prev, ...patch }));
+  }, []);
 
   const bumpDataVersion = useCallback(() => {
     setDataVersion((v) => v + 1);
@@ -129,10 +144,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setActiveProfileId(profileId);
     setSelectedSnapshotId(null);
     setSnapshots([]);
+    setCopilotContextState({});
   }, []);
 
   const selectSnapshot = useCallback((snapshotId: number | null) => {
     setSelectedSnapshotId(snapshotId);
+    setCopilotContextState({});
   }, []);
 
   const activeProfile = useMemo(
@@ -159,6 +176,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       profileError,
       snapshotError,
       dataVersion,
+      copilotContext,
+      setCopilotContext,
       selectProfile,
       selectSnapshot,
       refreshProfiles,
@@ -177,6 +196,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       profileError,
       snapshotError,
       dataVersion,
+      copilotContext,
+      setCopilotContext,
       selectProfile,
       selectSnapshot,
       refreshProfiles,

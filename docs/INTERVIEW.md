@@ -21,3 +21,16 @@
 3. **How do fees affect break-even?** Fees are paid at inception. Accumulated differences between actual scheduled payments recover them. A negative full-term net saving yields a null break-even month.
 4. **How do custom payments respect other commitments?** The simulator reserves the known contractual lower bound, then validates each extra payment and the combined discretionary budget. Only requested amounts change the preview.
 5. **How does a fresh demo preserve historical meaning?** A copied fixture shifts its observation and related dates together. Opening dates receive a boundary correction if needed to preserve completed-month age. The historical fixture and existing profiles remain independent.
+
+## Credit Copilot
+
+1. **Why build financial context on the server instead of trusting the client?** Recomputing analysis, obligations, strategy comparisons, and loan savings server-side prevents stale or tampered client figures and guarantees snapshot ownership checks.
+2. **How are LLM-generated numbers prevented from misleading the user?** The backend builds a canonical `evidence_catalog` with exact INR-formatted values; the UI renders `evidence_items` directly from that server catalog rather than trusting numbers inside LLM prose.
+3. **How are personal (manual) profiles protected?** Manual profiles default to local deterministic guidance unless `external_ai_consent=true` is explicitly sent, and `display_name` plus `lender_alias` are stripped from the anonymized Groq payload.
+4. **What happens when Groq is unconfigured, times out, or returns invalid JSON?** `assistant_service.py` catches HTTP/timeout/Pydantic errors and returns clearly labelled `mode="deterministic"` guidance with the exact `fallback_reason`.
+5. **How is prompt injection mitigated?** System instructions mark user questions and goals as untrusted data, common override/key-exfiltration patterns are intercepted locally, and the copilot has no write/mutation tools.
+
+## Public Demo & Production Readiness
+
+1. **How does public demo mode isolate visitors without user accounts?** When `PUBLIC_DEMO_MODE=true`, the backend issues a high-entropy `HttpOnly`, `SameSite=Lax` session cookie and scopes every profile query and service lookup (`get_profile`) to `Profile.session_id == demo_session_id`, returning 404 for cross-session IDs and 403 for manual profile creation.
+2. **Why bundle DejaVu Sans TTF in `backend/app/fonts/`?** ReportLab's built-in Helvetica lacks the Unicode `₹` (U+20B9) glyph, and Windows system fonts do not exist in Linux containers. Bundling DejaVu Sans with its license guarantees identical INR PDF rendering across Linux and Windows.

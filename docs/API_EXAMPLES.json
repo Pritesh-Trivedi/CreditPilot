@@ -1380,5 +1380,73 @@
         ]
       }
     }
+  },
+  "assistant_status": {
+    "method": "GET",
+    "path": "/api/v1/assistant/status",
+    "status": 200,
+    "response": {
+      "data": {
+        "ai_enabled": true,
+        "provider_configured": false,
+        "model": "openai/gpt-oss-20b",
+        "mode_for_demo": "deterministic",
+        "manual_consent_required": true,
+        "public_demo_mode": false
+      }
+    }
+  },
+  "ask_assistant": {
+    "method": "POST",
+    "path": "/api/v1/profiles/3/assistant",
+    "request_body": {
+      "question": "What should I focus on first?",
+      "current_page": "overview"
+    },
+    "status": 200,
+    "response": {
+      "data": {
+        "mode": "deterministic",
+        "fallback_reason": "consent_required",
+        "model": null,
+        "privacy_notice": "Local deterministic guidance only (external AI consent not granted for personal profile).",
+        "snapshot_id": 4,
+        "observation_date": "2026-10-01",
+        "source": "manual",
+        "answer": "Your top priority step is 'Prepare for upcoming payments' (Before each listed due date). Check each statement and set a reminder for its due date. Your 90-day roadmap schedules statement and evidence reviews at Days 30, 60, and 90.",
+        "evidence_items": [
+          {
+            "id": "top_action",
+            "label": "Top priority action",
+            "value": "Prepare for upcoming payments (₹200)",
+            "route": "/improve"
+          }
+        ],
+        "supporting_evidence_ids": [
+          "top_action"
+        ],
+        "suggested_next_actions": [
+          {
+            "title": "Open My Plan",
+            "route": "/improve",
+            "reason": "Track action completion and 90-day milestones"
+          }
+        ],
+        "follow_up_questions": [
+          "How much of my budget is free after obligations?"
+        ],
+        "limitations": [
+          "CreditPilot does not predict bureau score increases or guarantee loan approvals or interest rates.",
+          "Hypothetical repayment simulations and loan comparisons do not modify saved financial records."
+        ]
+      }
+    }
+  },
+  "credit_report": {
+    "method": "GET",
+    "path": "/api/v1/profiles/3/report?strategy=utilization_optimizer",
+    "status": 200,
+    "content_type": "application/pdf",
+    "response": {}
   }
 }

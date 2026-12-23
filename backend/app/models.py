@@ -13,6 +13,7 @@ class Profile(Base):
     display_name: Mapped[str]
     source: Mapped[str]
     financial_goal: Mapped[str]
+    session_id: Mapped[str | None] = mapped_column(default=None, index=True)
     created_at: Mapped[datetime] = mapped_column(default=datetime.utcnow)
 
 

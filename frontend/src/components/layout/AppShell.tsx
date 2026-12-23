@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  Bot,
   Calculator,
   Compass,
   History,
@@ -14,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { CopilotPanel } from '../copilot/CopilotPanel';
 import { Badge } from '../ui/Badge';
 import { formatDate } from '../../lib/format';
 
@@ -29,6 +31,7 @@ const NAV_ITEMS = [
 
 export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
   const navigate = useNavigate();
   const {
     profiles,
@@ -214,6 +217,21 @@ export function AppShell() {
                   </select>
                 </label>
               )}
+
+              <button
+                type="button"
+                onClick={() => setCopilotOpen((v) => !v)}
+                aria-expanded={copilotOpen}
+                className={`cp-btn-press inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                  copilotOpen
+                    ? 'border-pine bg-pine text-white'
+                    : 'border-pine/20 bg-leaf text-pine hover:bg-[#b8e28c]'
+                }`}
+              >
+                <Bot className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Credit Copilot</span>
+                <span className="sm:hidden">Copilot</span>
+              </button>
             </div>
           </div>
         </header>
@@ -222,6 +240,8 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+
+      <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
     </div>
   );
 }

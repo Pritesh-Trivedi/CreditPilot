@@ -7,10 +7,18 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
 from .api import router
+from .assistant_router import router as assistant_router
 from .config import Settings
-from .db import Base, open_engine
+from .db import Base, ensure_schema_columns, open_engine
 from .insights import router as insights_router
-from .services import DuplicateObservation, MissingResource, backfill_analysis_context
+from .report_router import router as report_router
+from .services import (
+    DemoLimitExceeded,
+    DuplicateObservation,
+    MissingResource,
+    PublicDemoRestricted,
+    backfill_analysis_context,
+)
 
 
 def create_app(settings: Settings | None = None):
@@ -21,6 +29,7 @@ def create_app(settings: Settings | None = None):
         engine = open_engine(settings.database_url)
         try:
             Base.metadata.create_all(engine)
+            ensure_schema_columns(engine)
             backfill_analysis_context(engine, settings.rules)
             app.state.engine = engine
             yield
@@ -28,11 +37,16 @@ def create_app(settings: Settings | None = None):
             engine.dispose()
 
     app = FastAPI(title="CreditPilot", version="0.1.0", lifespan=lifespan)
+    app.state.settings = settings
     app.state.rules = settings.rules
     app.add_middleware(CORSMiddleware, allow_origins=list(settings.cors_origins),
-                       allow_methods=["GET", "POST", "PATCH"], allow_headers=["Content-Type"])
+                       allow_credentials=True,
+                       allow_methods=["GET", "POST", "PATCH"], allow_headers=["Content-Type"],
+                       expose_headers=["Content-Disposition"])
     app.include_router(router)
     app.include_router(insights_router)
+    app.include_router(assistant_router)
+    app.include_router(report_router)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):
@@ -48,6 +62,16 @@ def create_app(settings: Settings | None = None):
     async def conflict(request, exc):
         return JSONResponse({"error": {"code": "duplicate_observation", "message": str(exc)}},
                             status_code=409)
+
+    @app.exception_handler(PublicDemoRestricted)
+    async def forbidden_demo(request, exc):
+        return JSONResponse({"error": {"code": "public_demo_restricted", "message": str(exc)}},
+                            status_code=403)
+
+    @app.exception_handler(DemoLimitExceeded)
+    async def demo_limit(request, exc):
+        return JSONResponse({"error": {"code": "demo_limit_exceeded", "message": str(exc)}},
+                            status_code=429)
 
     @app.exception_handler(HTTPException)
     async def http_error(request, exc):

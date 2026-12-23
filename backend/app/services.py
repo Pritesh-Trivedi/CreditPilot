@@ -18,10 +18,22 @@ class DuplicateObservation(Exception):
     pass
 
 
+class PublicDemoRestricted(Exception):
+    pass
+
+
+class DemoLimitExceeded(Exception):
+    pass
+
+
 def get_profile(session: Session, profile_id: int):
     profile = session.get(Profile, profile_id)
     if profile is None:
         raise MissingResource("Profile not found")
+    if session.info.get("public_demo_mode"):
+        sid = session.info.get("demo_session_id")
+        if not sid or profile.session_id != sid:
+            raise MissingResource("Profile not found")
     return profile
 
 
@@ -44,8 +56,13 @@ def build_snapshot(profile: Profile, payload: SnapshotInput, rules=DEFAULT_RULES
 
 def create_profile(session: Session, payload: ProfileCreate, source: Source):
     with session.begin():
-        profile = Profile(display_name=payload.display_name, financial_goal=payload.financial_goal,
-                          source=source)
+        sid = session.info.get("demo_session_id") if session.info.get("public_demo_mode") else None
+        profile = Profile(
+            display_name=payload.display_name,
+            financial_goal=payload.financial_goal,
+            source=source,
+            session_id=sid,
+        )
         session.add(profile)
         if payload.initial_snapshot is not None:
             session.add(build_snapshot(profile, payload.initial_snapshot, session.info.get("rules", DEFAULT_RULES)))

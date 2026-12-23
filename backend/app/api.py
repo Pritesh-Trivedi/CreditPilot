@@ -1,13 +1,15 @@
+import secrets
 from datetime import date
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import TypeAdapter
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from . import services
+from .config import Settings
 from .db import get_session
 from .engines.loan_savings import LoanComparison, LoanRequest, compare_loans
 from .fresh_demo import fresh_template
@@ -34,7 +36,31 @@ def demo_templates():
 
 
 @router.post("/profiles/from-demo/{template_id}", status_code=201, response_model=Result[ProfileRead])
-def from_demo(template_id: str, session: Database, fresh: bool = False):
+def from_demo(template_id: str, session: Database, request: Request, response: Response, fresh: bool = False):
+    settings = getattr(request.app.state, "settings", Settings.from_env())
+    if settings.public_demo_mode:
+        sid = session.info.get("demo_session_id")
+        if not sid:
+            sid = secrets.token_urlsafe(32)
+            session.info["demo_session_id"] = sid
+        existing_count = session.scalar(
+            select(func.count(Profile.id)).where(Profile.session_id == sid)
+        ) or 0
+        if session.in_transaction():
+            session.rollback()
+        if existing_count >= settings.demo_max_profiles_per_session:
+            raise services.DemoLimitExceeded(
+                f"Public demo session limit reached ({settings.demo_max_profiles_per_session} profiles)."
+            )
+        response.set_cookie(
+            key=settings.demo_session_cookie_name,
+            value=sid,
+            httponly=True,
+            samesite="lax",
+            secure=settings.cookie_secure,
+            max_age=60 * 60 * 24 * 7,
+        )
+
     for template in templates:
         if template.template_id == template_id:
             if fresh:
@@ -49,13 +75,25 @@ def loan_comparison(payload: LoanRequest):
 
 
 @router.post("/profiles", status_code=201, response_model=Result[ProfileRead])
-def create_profile(payload: ProfileCreate, session: Database):
+def create_profile(payload: ProfileCreate, session: Database, request: Request):
+    settings = getattr(request.app.state, "settings", Settings.from_env())
+    if settings.public_demo_mode:
+        raise services.PublicDemoRestricted(
+            "Manual personal profiles are disabled in public demo mode. Use one of the four demo personas."
+        )
     return {"data": services.create_profile(session, payload, "manual")}
 
 
 @router.get("/profiles", response_model=Result[list[ProfileRead]])
-def profiles(session: Database):
-    return {"data": session.scalars(select(Profile).order_by(Profile.id)).all()}
+def profiles(session: Database, request: Request):
+    settings = getattr(request.app.state, "settings", Settings.from_env())
+    query = select(Profile).order_by(Profile.id)
+    if settings.public_demo_mode:
+        sid = session.info.get("demo_session_id")
+        if not sid:
+            return {"data": []}
+        query = query.where(Profile.session_id == sid)
+    return {"data": session.scalars(query).all()}
 
 
 @router.get("/profiles/{profile_id}", response_model=Result[ProfileRead])

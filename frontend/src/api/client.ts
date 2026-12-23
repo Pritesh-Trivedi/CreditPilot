@@ -4,6 +4,9 @@ import type {
   ActionStatus,
   Analysis,
   ApiErrorDetail,
+  AssistantRequest,
+  AssistantResponse,
+  AssistantStatus,
   Comparison,
   DemoTemplate,
   FieldError,
@@ -56,6 +59,7 @@ async function request<T>(
     response = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
+      credentials: 'include',
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal,
     });
@@ -215,4 +219,68 @@ export const api = {
       body: payload,
       signal,
     }),
+
+  getAssistantStatus: (signal?: AbortSignal) =>
+    request<AssistantStatus>('/assistant/status', { signal }),
+
+  askAssistant: (profileId: number, payload: AssistantRequest, signal?: AbortSignal) =>
+    request<AssistantResponse>(`/profiles/${profileId}/assistant`, {
+      method: 'POST',
+      body: payload,
+      signal,
+    }),
+
+  downloadReportPdf: async (
+    profileId: number,
+    params?: {
+      snapshot_id?: number | null;
+      strategy?: StrategyName | null;
+      budget_paise?: number | null;
+      horizon_days?: number | null;
+    }
+  ): Promise<string> => {
+    const url = `${BASE_URL}${withQuery(`/profiles/${profileId}/report`, {
+      snapshot_id: params?.snapshot_id,
+      strategy: params?.strategy,
+      budget_paise: params?.budget_paise,
+      horizon_days: params?.horizon_days,
+    })}`;
+    let response: Response;
+    try {
+      response = await fetch(url, { method: 'GET', credentials: 'include' });
+    } catch {
+      throw new ApiError(0, {
+        code: 'network_error',
+        message: 'Unable to reach CreditPilot API to generate the PDF report.',
+      });
+    }
+    if (!response.ok) {
+      let detail: ApiErrorDetail = {
+        code: 'report_error',
+        message: `Failed to generate report (HTTP ${response.status}).`,
+      };
+      try {
+        const parsed = await response.json();
+        if (parsed?.error) detail = parsed.error;
+      } catch {
+        // ignore non-JSON error
+      }
+      throw new ApiError(response.status, detail);
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') ?? '';
+    const match = /filename="([^"]+)"/i.exec(disposition);
+    const filename = match?.[1] ?? 'creditpilot-improvement-report.pdf';
+
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    return filename;
+  },
 };
