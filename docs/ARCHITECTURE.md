@@ -112,6 +112,22 @@ The simulator uses the optimizer's covered-utilization and APR/12 exposure helpe
 
 The default demo path copies the dated template. Fresh mode copies the template before shifting its observation, score, report and due dates by the observation-date offset. Opening dates use the same shift with a calendar-boundary correction when needed to preserve completed-month credit age. Reporting windows, payment counts, DPD, source and all financial amounts carry through. Each call creates a separate profile.
 
-## Planned modules
+## Implemented frontend
 
-The planned React frontend groups onboarding, dashboard, factor details, actions, repayment scenarios, loan comparisons and progress into feature modules. Shared typed API access handles loading, validation, retries and empty results. Recharts renders backend results, and all views preserve score provenance. The optional assistant will use backend-only Groq access. This local foundation assumes a trusted single user.
+The React + TypeScript + Vite frontend lives under `frontend/src/` and communicates with `/api/v1` via a centralized typed client (`src/api/client.ts`) configured by `VITE_API_BASE_URL`.
+
+| Module under `frontend/src` | Responsibility |
+| --- | --- |
+| `types/api.ts`, `lib/format.ts` | TypeScript contracts matching backend schemas, `en-IN` currency formatting, and rupee-to-paise parsing |
+| `api/client.ts` | Centralized fetch wrapper for all 17 REST operations with `AbortSignal` support and typed `ApiError` field errors |
+| `context/WorkspaceContext.tsx` | In-memory active profile, observation snapshot selection, abort-safe refetches, and mutation invalidation (no sensitive storage persistence) |
+| `components/layout/AppShell.tsx` | Responsive desktop sidebar, mobile drawer, top-bar profile switcher, and observation date selector |
+| `components/ui/*` | Design-system primitives (`Button`, `Badge`, `ProvenanceBanner`, `RupeeInput`, `LoadingSkeleton`, `ErrorBanner`, `EmptyState`) |
+| `pages/OnboardingPage.tsx` | Four synthetic personas (`fresh=true` default) and manual profile + initial observation builder |
+| `pages/OverviewPage.tsx` | Reported bureau score attribution, utilization, capacity, next priority action, and 90-day roadmap preview |
+| `pages/CreditHealthPage.tsx` | Six analysis factors, missing-data explanations, rule thresholds, and account-level breakdown |
+| `pages/ImprovePage.tsx` | Prioritized recommendations with persistent self-reported completion and 90-day roadmap with strategy comparison |
+| `pages/RepaymentLabPage.tsx` | Four-strategy comparison, Recharts utilization/strategy charts, account allocations, and custom revolving repayment simulator |
+| `pages/LoanOpportunitiesPage.tsx` | Fixed-rate EMI comparison, upfront fees, net savings, break-even month, Recharts amortization chart, and schedule table |
+| `pages/CreditJourneyPage.tsx` | Historical observation timeline, Recharts balance/utilization trends, and new dated observation entry |
+| `pages/ProfileManagementPage.tsx` | Profile switching, goal/name editing, and historical snapshot selection |

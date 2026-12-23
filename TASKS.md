@@ -23,10 +23,10 @@
 
 ## Phase 3 — Consumer dashboard and progress
 
-- [ ] Set up Vite, React, TypeScript, Tailwind CSS, Lucide React and Recharts.
-- [ ] Deliver manual and demo onboarding, profile selection and field-level errors.
-- [ ] Connect dashboard, factor explanations, action completion and dated progress views to the API.
-- [ ] Check mobile widths, keyboard use, empty history, missing scores and synthetic data labels.
+- [x] Set up Vite, React, TypeScript, Tailwind CSS, Lucide React and Recharts.
+- [x] Deliver manual and demo onboarding, profile selection and field-level errors.
+- [x] Connect dashboard, factor explanations, action completion and dated progress views to the API.
+- [x] Check mobile widths, keyboard use, empty history, missing scores and synthetic data labels.
 
 ## Phase 4 — What-if tools
 
@@ -37,14 +37,14 @@
 - [x] Implement and verify same-tenure EMI, amortization, interest savings, upfront costs and cash-flow break-even against independent references.
 - [x] Expose validated custom revolving repayment simulations and opt-in fresh synthetic onboarding.
 - [x] Capture request and response examples for every frontend-facing backend operation.
-- [ ] Connect interactive inputs and results. Verify simulations leave saved history intact and display assumptions.
+- [x] Connect interactive inputs and results. Verify simulations leave saved history intact and display assumptions.
 
 ## Phase 5 — Demo and submission
 
-- [ ] Run Pytest and the frontend production build. Test startup from a clean checkout using the README.
-- [ ] Rehearse demo onboarding, factor review, action completion, both calculators and progress after restart.
-- [ ] Verify bureau score attribution, hypothetical loan wording and empty or failed request states.
-- [ ] Update setup instructions, architecture, project context and this checklist. Prepare the submission before the deadline.
+- [x] Run Pytest and the frontend production build. Test startup from a clean checkout using the README.
+- [x] Rehearse demo onboarding, factor review, action completion, both calculators and progress after restart.
+- [x] Verify bureau score attribution, hypothetical loan wording and empty or failed request states.
+- [x] Update setup instructions, architecture, project context and this checklist. Prepare the submission before the deadline.
 
 ## Optional extension — Grounded assistant
 

@@ -19,7 +19,7 @@ The planned MVP supports manual entry and synthetic demo profiles, a five-factor
 
 ## Project status
 
-The backend supports profile onboarding, four synthetic demo templates and persistent account-level observations. It compares four repayment strategies under one budget and generates a personalized 90-day roadmap from the selected observation and recommendation progress.
+The backend and responsive React frontend are implemented and integrated. The application supports four synthetic demo personas (with optional `fresh=true` date rebasing), manual profile and observation entry, six-factor credit health analysis, persistent self-reported action tracking, a 90-day roadmap, the Repayment Lab (four-strategy comparison + custom revolving repayment simulator), a fixed-rate loan comparison calculator, and dated observation history.
 
 ### Run the backend locally
 
@@ -30,6 +30,25 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 .\.venv\Scripts\python.exe -m pytest -q backend/tests
 .\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+```
+
+### Run the frontend locally
+
+In a second PowerShell terminal (Node.js 20+):
+
+```powershell
+cd frontend
+npm install
+npm run dev -- --host localhost --port 5173
+```
+
+Set `VITE_API_BASE_URL` if the backend runs on a non-default origin (defaults to `http://localhost:8000/api/v1`). To verify frontend typechecking, linting, and production build:
+
+```powershell
+cd frontend
+npm run typecheck
+npx eslint src
+npm run build
 ```
 
 Open [Swagger UI](http://127.0.0.1:8000/docs). To exercise a complete flow in a second PowerShell terminal:

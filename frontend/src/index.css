@@ -1,0 +1,72 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/manrope';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --cp-primary: #123D32;
+  --cp-accent: #C9EBA3;
+  --cp-bg: #F7F8F4;
+  --cp-surface: #FFFFFF;
+  --cp-text: #17221E;
+  --cp-warning: #B86D29;
+  --cp-critical: #B84242;
+  --cp-ease-out: cubic-bezier(0.32, 0.72, 0, 1);
+  --cp-duration-press: 150ms;
+  --cp-duration-popover: 180ms;
+  --cp-duration-modal: 240ms;
+}
+
+@layer base {
+  html {
+    font-family: 'Inter Variable', Inter, system-ui, sans-serif;
+    color: var(--cp-text);
+    background-color: var(--cp-bg);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Interactive button press feedback per UX tokens */
+.cp-btn-press {
+  transition: transform var(--cp-duration-press) var(--cp-ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.cp-btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Enlarged touch/click target for small icon buttons */
+.cp-hit-target {
+  position: relative;
+}
+
+.cp-hit-target::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
