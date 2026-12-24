@@ -46,6 +46,7 @@ export function RupeeInput({
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
           placeholder={placeholder}
+          required={required}
           disabled={disabled}
           aria-invalid={error ? 'true' : 'false'}
           aria-describedby={error ? `${id}-error` : helperText ? `${id}-help` : undefined}

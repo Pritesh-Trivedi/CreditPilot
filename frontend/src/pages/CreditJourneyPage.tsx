@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, History, Info, Plus } from 'lucide-react';
+import { Check, Info, Plus } from 'lucide-react';
 import {
   CartesianGrid,
   Legend,
@@ -18,6 +18,7 @@ import { Button } from '../components/ui/Button';
 import { RupeeInput } from '../components/ui/RupeeInput';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/ui/StateViews';
 import {
+  formatCompactINR,
   formatDate,
   formatINR,
   formatPercent,
@@ -83,22 +84,24 @@ export function CreditJourneyPage() {
     );
     setPaymentsDue(latest.payment_history ? String(latest.payment_history.payments_due) : '');
     setBureauName(latest.bureau_name ?? '');
-    setBureauScore(
-      latest.bureau_score !== null && latest.bureau_score !== undefined
-        ? String(latest.bureau_score)
-        : ''
-    );
-    setScoreDate(latest.score_observation_date ?? '');
+    setBureauScore('');
+    setScoreDate('');
 
     const balMap: Record<string, string> = {};
     const ovMap: Record<string, string> = {};
     for (const acc of latest.accounts) {
       balMap[acc.account_key] = paiseToRupeesInput(acc.outstanding_balance_paise);
-      ovMap[acc.account_key] = paiseToRupeesInput(acc.overdue_amount_paise ?? 0);
+      ovMap[acc.account_key] = paiseToRupeesInput(acc.overdue_amount_paise);
     }
     setAccountBalances(balMap);
     setAccountOverdue(ovMap);
   }, [snapshots]);
+
+  useEffect(() => {
+    setShowForm(false);
+    setSuccessMsg(null);
+    setFormError(null);
+  }, [activeProfile?.id]);
 
   const trendData = useMemo(() => {
     const chronological = [...snapshots].reverse();
@@ -117,8 +120,9 @@ export function CreditJourneyPage() {
 
       return {
         date: formatDate(snap.observation_date),
-        'Total Balance (₹)': Math.round(totalBal / 100),
-        'Utilization %': util,
+        'Balance': snap.accounts.length ? totalBal : null,
+        covered: revAccounts.length,
+        'Usage': util,
         'Bureau Score': snap.bureau_score ?? undefined,
       };
     });
@@ -175,6 +179,10 @@ export function CreditJourneyPage() {
       });
     }
 
+    if (Boolean(paymentsDue.trim()) !== Boolean(paymentsOnTime.trim())) {
+      setFormError('Enter both payment counts or leave both blank.');
+      return;
+    }
     const hasHistory = paymentsDue.trim() !== '' && paymentsOnTime.trim() !== '';
 
     setSubmitting(true);
@@ -232,10 +240,10 @@ export function CreditJourneyPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <History className="h-6 w-6 text-pine" aria-hidden="true" />
+
             Credit Journey
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -272,7 +280,7 @@ export function CreditJourneyPage() {
           <div>
             <h2 className="font-display text-lg font-bold text-ink">Record New Credit Update</h2>
             <p className="text-xs text-ink-muted">
-              Uses your existing accounts so balances and utilization can be compared over time.
+              Check the copied balances and terms against your statement. Enter a score only if reported for this update.
             </p>
           </div>
 
@@ -322,9 +330,8 @@ export function CreditJourneyPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-5">
             <div>
-              <label className="block text-xs font-medium text-ink mb-1">Payments On Time (12m)</label>
-              <input
-                type="number"
+              <label htmlFor="update-paymentsOnTime" className="block text-xs font-medium text-ink mb-1">Payments On Time (12m)</label>
+              <input id="update-paymentsOnTime" type="number"
                 min={0}
                 value={paymentsOnTime}
                 onChange={(e) => setPaymentsOnTime(e.target.value)}
@@ -332,9 +339,8 @@ export function CreditJourneyPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink mb-1">Payments Due (12m)</label>
-              <input
-                type="number"
+              <label htmlFor="update-paymentsDue" className="block text-xs font-medium text-ink mb-1">Payments Due (12m)</label>
+              <input id="update-paymentsDue" type="number"
                 min={0}
                 value={paymentsDue}
                 onChange={(e) => setPaymentsDue(e.target.value)}
@@ -342,9 +348,8 @@ export function CreditJourneyPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink mb-1">Bureau Name</label>
-              <input
-                type="text"
+              <label htmlFor="update-bureauName" className="block text-xs font-medium text-ink mb-1">Bureau Name</label>
+              <input id="update-bureauName" type="text"
                 value={bureauName}
                 onChange={(e) => setBureauName(e.target.value)}
                 placeholder="e.g. CIBIL"
@@ -352,9 +357,8 @@ export function CreditJourneyPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink mb-1">Bureau Score</label>
-              <input
-                type="number"
+              <label htmlFor="update-bureauScore" className="block text-xs font-medium text-ink mb-1">Bureau Score</label>
+              <input id="update-bureauScore" type="number"
                 min={300}
                 max={900}
                 value={bureauScore}
@@ -363,9 +367,8 @@ export function CreditJourneyPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink mb-1">Score Date</label>
-              <input
-                type="date"
+              <label htmlFor="update-scoreDate" className="block text-xs font-medium text-ink mb-1">Score Date</label>
+              <input id="update-scoreDate" type="date"
                 value={scoreDate}
                 onChange={(e) => setScoreDate(e.target.value)}
                 className="w-full rounded-xl border border-border-strong px-3 py-2 text-sm focus:border-pine focus:outline-none"
@@ -436,8 +439,7 @@ export function CreditJourneyPage() {
                 <Badge tone="neutral">1 recorded observation</Badge>
               </div>
               <p className="text-sm text-ink-muted max-w-2xl">
-                Trends appear once you record a second dated update. CreditPilot never fabricates
-                historical points or future scores.
+                Record another date to compare balances and usage. Scores appear only when reported.
               </p>
               <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-2 text-xs">
                 <div>
@@ -450,7 +452,7 @@ export function CreditJourneyPage() {
                   <dt className="text-ink-subtle">Total Balance</dt>
                   <dd className="mt-0.5 font-semibold text-ink tabular-nums">
                     {formatINR(
-                      snapshots[0].accounts.reduce((s, a) => s + a.outstanding_balance_paise, 0)
+                      trendData[0].Balance
                     )}
                   </dd>
                 </div>
@@ -472,10 +474,10 @@ export function CreditJourneyPage() {
             <section className="border-y border-border py-6 space-y-6">
               <div>
                 <h2 className="font-display text-base font-bold text-ink">
-                  Observed Balance &amp; Utilization Trends
+                  Balances and revolving usage
                 </h2>
                 <p className="text-xs text-ink-subtle">
-                  Based strictly on your {snapshots.length} recorded dates.
+                  Each point is a saved observation. Usage includes only open revolving accounts with known limits.
                 </p>
               </div>
               <div className="h-64 w-full">
@@ -483,27 +485,29 @@ export function CreditJourneyPage() {
                   <LineChart data={trendData} margin={{ top: 8, right: 16, left: 4, bottom: 8 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#E2E6DC" />
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#52605B' }} />
-                    <YAxis yAxisId="left" tick={{ fontSize: 11, fill: '#52605B' }} />
+                    <YAxis width={64} tickFormatter={formatCompactINR} yAxisId="left" tick={{ fontSize: 11, fill: '#52605B' }} />
                     <YAxis
                       yAxisId="right"
+                      width={48}
+                      domain={[0, (max: number) => Math.max(100, max)]}
                       orientation="right"
                       unit="%"
                       tick={{ fontSize: 11, fill: '#52605B' }}
                     />
-                    <Tooltip />
+                    <Tooltip formatter={(value, name) => name === 'Balance' ? formatINR(Number(value)) : formatPercent(Number(value))} />
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Line
                       yAxisId="left"
-                      type="monotone"
-                      dataKey="Total Balance (₹)"
+                      isAnimationActive={false} type="linear"
+                      dataKey="Balance"
                       stroke="#123D32"
                       strokeWidth={2}
                     />
                     <Line
                       yAxisId="right"
-                      type="monotone"
-                      dataKey="Utilization %"
-                      stroke="#B86D29"
+                      isAnimationActive={false} type="linear"
+                      dataKey="Usage"
+                      stroke="#914D16" strokeDasharray="5 3"
                       strokeWidth={2}
                     />
                   </LineChart>
@@ -518,17 +522,18 @@ export function CreditJourneyPage() {
                   <div className="h-48 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart
-                        data={trendData.filter((d) => d['Bureau Score'] !== undefined)}
+                        data={trendData}
                         margin={{ top: 8, right: 16, left: 4, bottom: 8 }}
                       >
                         <CartesianGrid strokeDasharray="3 3" stroke="#E2E6DC" />
                         <XAxis dataKey="date" tick={{ fontSize: 11, fill: '#52605B' }} />
-                        <YAxis domain={[300, 900]} tick={{ fontSize: 11, fill: '#52605B' }} />
+                        <YAxis domain={[(min: number) => Math.min(300, min), (max: number) => Math.max(900, max)]} tick={{ fontSize: 11, fill: '#52605B' }} />
                         <Tooltip />
                         <Line
-                          type="monotone"
+                          isAnimationActive={false} type="linear"
                           dataKey="Bureau Score"
-                          stroke="#123D32"
+                          dot={{ r: 5, fill: '#123D32' }}
+                          stroke="none"
                           strokeWidth={2}
                         />
                       </LineChart>
@@ -554,20 +559,7 @@ export function CreditJourneyPage() {
             <div className="divide-y divide-border border-y border-border">
               {snapshots.map((snap, idx) => {
                 const isSelected = (selectedSnapshotId ?? activeSnapshot?.id) === snap.id;
-                const totalBal = snap.accounts.reduce(
-                  (s, a) => s + a.outstanding_balance_paise,
-                  0
-                );
-                const revAccs = snap.accounts.filter(
-                  (a) =>
-                    (a.account_type === 'credit_card' || a.account_type === 'credit_line') &&
-                    a.account_status === 'open' &&
-                    a.credit_limit_paise &&
-                    a.credit_limit_paise > 0
-                );
-                const revBal = revAccs.reduce((s, a) => s + a.outstanding_balance_paise, 0);
-                const revLim = revAccs.reduce((s, a) => s + (a.credit_limit_paise ?? 0), 0);
-                const util = revLim > 0 ? (revBal / revLim) * 100 : null;
+                const point = trendData[trendData.length - idx - 1];
 
                 return (
                   <article
@@ -583,15 +575,16 @@ export function CreditJourneyPage() {
                         <Badge tone={snap.source === 'synthetic' ? 'synthetic' : 'manual'}>
                           {snap.source === 'synthetic' ? 'Demo profile' : 'Personal record'}
                         </Badge>
+                        {snap.bureau_score == null && <span className="text-xs text-ink-muted">Score unreported</span>}
                         {snap.bureau_score !== null && snap.bureau_score !== undefined && (
                           <Badge tone="neutral">
-                            {snap.bureau_name ?? 'Bureau'}: {snap.bureau_score}
+                            {snap.bureau_name ?? 'Bureau'}: {snap.bureau_score} · {formatDate(snap.score_observation_date)}
                           </Badge>
                         )}
                       </div>
                       <p className="text-xs text-ink-muted tabular-nums">
-                        {snap.accounts.length} accounts · Balance {formatINR(totalBal)} ·
-                        Utilization {formatPercent(util)} · Budget{' '}
+                        {snap.accounts.length} accounts · Balance {formatINR(point.Balance)} ·
+                        Usage {formatPercent(point.Usage)} ({point.covered} with limits) · Budget{' '}
                         {formatINR(snap.monthly_repayment_budget_paise)}
                       </p>
                     </div>

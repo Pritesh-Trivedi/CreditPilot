@@ -204,7 +204,7 @@ export const api = {
 
   simulateUtilization: (
     profileId: number,
-    payload: { repayments_paise: Record<string, number>; budget_paise?: number | null },
+    payload: { horizon_days?: number; repayments_paise: Record<string, number>; budget_paise?: number | null },
     snapshotId?: number | null,
     signal?: AbortSignal
   ) =>

@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Compass, Plus, Sparkles, Trash2, UserPlus } from 'lucide-react';
+import { ArrowRight, Compass, Plus, Trash2 } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { RupeeInput } from '../components/ui/RupeeInput';
 import { ErrorBanner, LoadingSkeleton } from '../components/ui/StateViews';
@@ -41,18 +40,18 @@ const PERSONA_CHALLENGES: Record<string, string> = {
 
 const DEFAULT_ACCOUNT: AccountDraft = {
   account_key: 'everyday-card',
-  lender_alias: 'Everyday Card',
+  lender_alias: '',
   account_type: 'credit_card',
   account_status: 'open',
-  opening_date: '2024-01-15',
-  balanceRupees: '25000',
-  limitRupees: '50000',
-  aprPct: '36',
-  overdueRupees: '0',
-  minimumRupees: '1250',
+  opening_date: '',
+  balanceRupees: '',
+  limitRupees: '',
+  aprPct: '',
+  overdueRupees: '',
+  minimumRupees: '',
   emiRupees: '',
   next_payment_due_date: '',
-  days_past_due: '0',
+  days_past_due: '',
 };
 
 function todayIso(): string {
@@ -68,7 +67,7 @@ export function OnboardingPage() {
   const { profiles, refreshProfiles, selectProfile } = useWorkspace();
 
   const [templates, setTemplates] = useState<DemoTemplate[]>([]);
-  const [publicDemoMode, setPublicDemoMode] = useState(false);
+  const [publicDemoMode, setPublicDemoMode] = useState<boolean | null>(null);
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [templateNetworkError, setTemplateNetworkError] = useState(false);
@@ -80,10 +79,10 @@ export function OnboardingPage() {
   const [financialGoal, setFinancialGoal] = useState('');
   const [includeSnapshot, setIncludeSnapshot] = useState(true);
   const [observationDate, setObservationDate] = useState(todayIso());
-  const [budgetRupees, setBudgetRupees] = useState('15000');
-  const [enquiries6m, setEnquiries6m] = useState('1');
-  const [paymentsDue, setPaymentsDue] = useState('12');
-  const [paymentsOnTime, setPaymentsOnTime] = useState('12');
+  const [budgetRupees, setBudgetRupees] = useState('');
+  const [enquiries6m, setEnquiries6m] = useState('');
+  const [paymentsDue, setPaymentsDue] = useState('');
+  const [paymentsOnTime, setPaymentsOnTime] = useState('');
   const [bureauName, setBureauName] = useState('');
   const [bureauScore, setBureauScore] = useState('');
   const [scoreDate, setScoreDate] = useState('');
@@ -117,7 +116,7 @@ export function OnboardingPage() {
     api
       .getAssistantStatus(controller.signal)
       .then((s) => setPublicDemoMode(Boolean(s.public_demo_mode)))
-      .catch(() => {});
+      .catch(() => { if (!controller.signal.aborted) setTemplateError('Unable to verify demo mode. Reload to try again.'); });
     return () => controller.abort();
   }, []);
 
@@ -152,7 +151,6 @@ export function OnboardingPage() {
       {
         ...DEFAULT_ACCOUNT,
         account_key: `account-${prev.length + 1}`,
-        lender_alias: `Account ${prev.length + 1}`,
       },
     ]);
   }
@@ -190,14 +188,20 @@ export function OnboardingPage() {
         }
         const isRevolving = a.account_type === 'credit_card' || a.account_type === 'credit_line';
         const limit = isRevolving && a.limitRupees.trim() ? parseRupeesToPaise(a.limitRupees) : null;
-        if (isRevolving && a.limitRupees.trim() && limit === null) {
-          setManualError(`Account #${i + 1}: Enter a valid credit limit.`);
+        if (isRevolving && a.limitRupees.trim() && !limit) {
+          setManualError(`Account #${i + 1}: Enter a positive credit limit or leave it blank.`);
           return;
         }
         const overdue = a.overdueRupees.trim() ? parseRupeesToPaise(a.overdueRupees) : null;
         const minPay = isRevolving && a.minimumRupees.trim() ? parseRupeesToPaise(a.minimumRupees) : null;
         const emi = !isRevolving && a.emiRupees.trim() ? parseRupeesToPaise(a.emiRupees) : null;
 
+        if ((a.overdueRupees.trim() && overdue === null) ||
+            (isRevolving && a.minimumRupees.trim() && minPay === null) ||
+            (!isRevolving && a.emiRupees.trim() && emi === null)) {
+          setManualError(`Account #${i + 1}: Check overdue and payment amounts. Use up to two decimal places.`);
+          return;
+        }
         parsedAccounts.push({
           account_key: a.account_key.trim().toLowerCase(),
           lender_alias: a.lender_alias.trim(),
@@ -215,6 +219,10 @@ export function OnboardingPage() {
         });
       }
 
+      if (Boolean(paymentsDue.trim()) !== Boolean(paymentsOnTime.trim())) {
+        setManualError('Enter both payment counts or leave both blank.');
+        return;
+      }
       const hasPaymentHistory = paymentsDue.trim() !== '' && paymentsOnTime.trim() !== '';
 
       initialSnapshot = {
@@ -267,7 +275,6 @@ export function OnboardingPage() {
             </div>
             <div>
               <h1 className="font-display text-lg font-bold text-pine leading-none">CreditPilot</h1>
-              <p className="text-xs text-ink-muted">Better credit starts with a plan.</p>
             </div>
           </div>
 
@@ -280,34 +287,19 @@ export function OnboardingPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 space-y-12">
-        {/* Editorial Hero */}
-        <section className="rounded-3xl bg-pine p-6 sm:p-10 text-white">
-          <div className="max-w-2xl space-y-3">
-            <Badge tone="leaf">Consumer Credit Planner</Badge>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold tracking-tight">
-              Understand your credit. Compare repayment plans. Track real progress.
-            </h2>
-            <p className="text-sm sm:text-base text-white/80 leading-relaxed">
-              Start with a fictional demo profile to explore every tool, or enter your own credit
-              details using local account nicknames. CreditPilot never predicts bureau scores.
-            </p>
-          </div>
-        </section>
-
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-8 space-y-7">
         {/* Demo Personas */}
         <section aria-labelledby="personas-heading" className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2
                 id="personas-heading"
-                className="font-display text-xl font-bold text-ink flex items-center gap-2"
+                className="font-display text-3xl font-bold text-pine tracking-tight"
               >
-                <Sparkles className="h-5 w-5 text-pine" aria-hidden="true" />
                 Explore a Demo Profile
               </h2>
               <p className="text-sm text-ink-muted">
-                Four fictional Indian consumer profiles, clearly labelled as demo data.
+                Choose a fictional borrower to explore their credit and repayment options.
               </p>
             </div>
 
@@ -318,7 +310,7 @@ export function OnboardingPage() {
                 onChange={(e) => setFreshDemo(e.target.checked)}
                 className="h-4 w-4 rounded border-border-strong text-pine focus:ring-pine"
               />
-              Use today&rsquo;s date (<code className="text-pine">fresh=true</code>)
+              Use today&rsquo;s date
             </label>
           </div>
 
@@ -342,18 +334,17 @@ export function OnboardingPage() {
                 return (
                   <article
                     key={tpl.template_id}
-                    className="flex flex-col justify-between rounded-2xl border border-border bg-surface p-5"
+                    className="flex flex-col justify-between rounded-lg border-t-2 border-pine bg-surface p-5"
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h3 className="font-display text-lg font-bold text-ink">
+                            <h3 className="font-display text-xl font-bold text-pine">
                               {tpl.display_name}
                             </h3>
-                            <Badge tone="synthetic">Demo profile</Badge>
                           </div>
-                          <p className="mt-1 text-xs font-semibold text-pine">{challenge}</p>
+                          <p className="mt-1 text-sm font-semibold text-ink">{challenge}</p>
                           <p className="mt-0.5 text-xs text-ink-muted">{tpl.financial_goal}</p>
                         </div>
                         <div className="text-right shrink-0">
@@ -390,7 +381,7 @@ export function OnboardingPage() {
 
                     <div className="mt-4 flex items-center justify-between pt-3 border-t border-border">
                       <span className="text-[11px] text-ink-subtle">
-                        Fixture date: {formatDate(snap.observation_date)}
+                        {freshDemo ? 'Dated today' : formatDate(snap.observation_date)}
                       </span>
                       <Button
                         variant="accent"
@@ -412,12 +403,11 @@ export function OnboardingPage() {
         </section>
 
         {/* Manual Profile Creation — Hidden in Public Demo Mode */}
-        {publicDemoMode ? (
+        {publicDemoMode === null ? null : publicDemoMode ? (
           <section className="border-t border-border pt-8 text-xs text-ink-muted">
             <p>
-              <strong>Public Demo Mode:</strong> Manual personal profile entry is disabled on this
-              hosted demo so visitors only explore isolated synthetic personas. Run CreditPilot
-              locally with <code>PUBLIC_DEMO_MODE=false</code> to enter your own credit records.
+              This demo uses synthetic data in a separate session. Personal profiles are available locally.
+              CreditPilot never predicts bureau scores.
             </p>
           </section>
         ) : (
@@ -428,13 +418,12 @@ export function OnboardingPage() {
           <div>
             <h2
               id="manual-heading"
-              className="font-display text-xl font-bold text-ink flex items-center gap-2"
+              className="font-display text-3xl font-bold text-pine tracking-tight"
             >
-              <UserPlus className="h-5 w-5 text-pine" aria-hidden="true" />
               Create Your Own Profile
             </h2>
             <p className="text-sm text-ink-muted">
-              Use local nicknames only—omit real account numbers or personal identification.
+              Use nicknames only. Omit identifiers and leave unknown values blank. CreditPilot never predicts scores.
             </p>
           </div>
 
@@ -648,11 +637,10 @@ export function OnboardingPage() {
 
                           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
                             <div>
-                              <label className="block text-xs font-medium text-ink mb-1">
+                              <label htmlFor={`account-${idx}-account_key`} className="block text-xs font-medium text-ink mb-1">
                                 Account Key *
                               </label>
-                              <input
-                                type="text"
+                              <input id={`account-${idx}-account_key`} type="text"
                                 required
                                 value={acc.account_key}
                                 onChange={(e) =>
@@ -663,11 +651,10 @@ export function OnboardingPage() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-ink mb-1">
+                              <label htmlFor={`account-${idx}-lender_alias`} className="block text-xs font-medium text-ink mb-1">
                                 Lender Nickname *
                               </label>
-                              <input
-                                type="text"
+                              <input id={`account-${idx}-lender_alias`} type="text"
                                 required
                                 value={acc.lender_alias}
                                 onChange={(e) =>
@@ -678,11 +665,10 @@ export function OnboardingPage() {
                               />
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-ink mb-1">
+                              <label htmlFor={`account-${idx}-account_type`} className="block text-xs font-medium text-ink mb-1">
                                 Account Type
                               </label>
-                              <select
-                                value={acc.account_type}
+                              <select id={`account-${idx}-account_type`} value={acc.account_type}
                                 onChange={(e) =>
                                   updateAccount(idx, {
                                     account_type: e.target.value as AccountType,
@@ -700,11 +686,10 @@ export function OnboardingPage() {
                               </select>
                             </div>
                             <div>
-                              <label className="block text-xs font-medium text-ink mb-1">
+                              <label htmlFor={`account-${idx}-opening_date`} className="block text-xs font-medium text-ink mb-1">
                                 Opening Date *
                               </label>
-                              <input
-                                type="date"
+                              <input id={`account-${idx}-opening_date`} type="date"
                                 required
                                 value={acc.opening_date}
                                 onChange={(e) =>
@@ -747,11 +732,10 @@ export function OnboardingPage() {
                               />
                             )}
                             <div>
-                              <label className="block text-xs font-medium text-ink mb-1">
+                              <label htmlFor={`account-${idx}-aprPct`} className="block text-xs font-medium text-ink mb-1">
                                 APR (%)
                               </label>
-                              <input
-                                type="number"
+                              <input id={`account-${idx}-aprPct`} type="number"
                                 step="0.1"
                                 min={0}
                                 value={acc.aprPct}

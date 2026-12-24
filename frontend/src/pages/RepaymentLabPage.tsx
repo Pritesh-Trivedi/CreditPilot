@@ -6,18 +6,7 @@ import {
   FlaskConical,
   Info,
   Play,
-  SlidersHorizontal,
 } from 'lucide-react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 import { api, ApiError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Badge } from '../components/ui/Badge';
@@ -42,24 +31,26 @@ import type {
   UtilizationSimulation,
 } from '../types/api';
 
-const STRATEGY_OBJECTIVES: Record<StrategyName, { objective: string; tradeoff: string }> = {
-  obligations_first: {
-    objective: 'Pay required minimums and overdue amounts only.',
-    tradeoff: 'Keeps discretionary cash in reserve; remaining balances continue accruing interest.',
-  },
-  debt_avalanche: {
-    objective: 'Direct extra funds to the highest known APR first.',
-    tradeoff: 'Minimizes illustrative interest exposure; smaller balances may stay open longer.',
-  },
-  debt_snowball: {
-    objective: 'Direct extra funds to the smallest remaining balance first.',
-    tradeoff: 'Clears individual accounts sooner; higher-rate balances may accrue more interest.',
-  },
-  utilization_optimizer: {
-    objective: 'Lower the highest individual card utilization ceiling.',
-    tradeoff: 'Reduces peak card concentration; APR differences do not guide this order.',
-  },
+const STRATEGY_OBJECTIVES: Record<StrategyName, string> = {
+  obligations_first: 'Keep cash after required payments',
+  debt_avalanche: 'Pay the highest known rate first',
+  debt_snowball: 'Clear the smallest balance first',
+  utilization_optimizer: 'Reduce the highest individual usage',
 };
+
+function Usage({ label, value, ceiling }: { label: string; value: number | null; ceiling: number }) {
+  return (
+    <span>
+      <span className="strategy-label">{label}</span>
+      {formatPercent(value, 2)}
+      {value !== null && (
+        <span className="block mt-1.5 h-1.5 bg-pine/10" aria-hidden="true">
+          <span className="block h-full bg-pine" style={{ width: `${100 * value / ceiling}%` }} />
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function RepaymentLabPage() {
   const { activeProfile, activeSnapshot, loadingSnapshots, setCopilotContext } = useWorkspace();
@@ -95,14 +86,7 @@ export function RepaymentLabPage() {
   );
 
   const accountLookup = useMemo(() => {
-    const map = new Map<string, { lender: string; limit: number | null }>();
-    for (const a of activeSnapshot?.accounts ?? []) {
-      map.set(a.account_key, {
-        lender: a.lender_alias,
-        limit: a.credit_limit_paise ?? null,
-      });
-    }
-    return map;
+    return new Map(activeSnapshot?.accounts.map((a) => [a.account_key, a.lender_alias]));
   }, [activeSnapshot]);
 
   const runComparison = useCallback(
@@ -142,6 +126,8 @@ export function RepaymentLabPage() {
   useEffect(() => {
     compareAbortRef.current?.abort();
     simAbortRef.current?.abort();
+    setLoadingCompare(false);
+    setLoadingSim(false);
     setComparison(null);
     setSimulation(null);
     setCompareError(null);
@@ -165,16 +151,7 @@ export function RepaymentLabPage() {
     );
     setHorizonDays('30');
 
-    const initialCustom: Record<string, string> = {};
-    for (const acc of activeSnapshot.accounts) {
-      if (
-        (acc.account_type === 'credit_card' || acc.account_type === 'credit_line') &&
-        acc.account_status === 'open'
-      ) {
-        initialCustom[acc.account_key] = '0';
-      }
-    }
-    setCustomInputs(initialCustom);
+    setCustomInputs({});
 
     if (initialBudget !== null && initialBudget !== undefined) {
       void runComparison(activeProfile.id, activeSnapshot.id, initialBudget, 30);
@@ -210,6 +187,10 @@ export function RepaymentLabPage() {
     setSimFields([]);
 
     const repaymentsPaise: Record<string, number> = {};
+    if (needsComparison) {
+      setSimError('Apply your budget and days with Compare Strategies first.');
+      return;
+    }
     for (const acc of openRevolvingAccounts) {
       const raw = customInputs[acc.account_key] ?? '0';
       const paise = raw.trim() === '' ? 0 : parseRupeesToPaise(raw);
@@ -232,7 +213,7 @@ export function RepaymentLabPage() {
     try {
       const res = await api.simulateUtilization(
         activeProfile.id,
-        { repayments_paise: repaymentsPaise, budget_paise: budgetPaise },
+        { repayments_paise: repaymentsPaise, budget_paise: budgetPaise, horizon_days: Number(horizonDays) },
         activeSnapshot.id,
         controller.signal
       );
@@ -259,23 +240,19 @@ export function RepaymentLabPage() {
     [comparison, selectedStrategy]
   );
 
-  const strategyChartData = useMemo(() => {
-    if (!comparison) return [];
-    return comparison.strategies.map((s) => ({
-      name: strategyLabel(s.strategy),
-      'After Max Card %': s.after_utilization.maximum_percent ?? 0,
-      'After Aggregate %': s.after_utilization.aggregate_percent ?? 0,
-    }));
-  }, [comparison]);
+  const ceiling = Math.max(100, ...(comparison?.strategies.map(
+    (strategy) => strategy.after_utilization.maximum_percent ?? 0
+  ) ?? []));
+  const needsComparison = comparison
+    ? comparison.budget_paise !== parseRupeesToPaise(budgetRupees) || comparison.horizon_days !== Number(horizonDays)
+    : Boolean(budgetRupees.trim()) || Number(horizonDays) !== 30;
 
-  const accountUtilChartData = useMemo(() => {
-    if (!activeStrategy) return [];
-    return Object.keys(activeStrategy.before_utilization.individual_percent).map((key) => ({
-      account: accountLookup.get(key)?.lender ?? key,
-      'Before %': activeStrategy.before_utilization.individual_percent[key] ?? 0,
-      'After %': activeStrategy.after_utilization.individual_percent[key] ?? 0,
-    }));
-  }, [activeStrategy, accountLookup]);
+  function clearPreview() {
+    simAbortRef.current?.abort();
+    setLoadingSim(false);
+    setSimulation(null);
+    setSimError(null);
+  }
 
   const liveCustomMap = useMemo(() => {
     const map: Record<string, number> = {};
@@ -292,18 +269,19 @@ export function RepaymentLabPage() {
     [liveCustomMap]
   );
 
-  // Sync active strategy, budget, horizon, and custom repayments to Copilot
   useEffect(() => {
-    const parsedBudget = budgetRupees.trim() ? parseRupeesToPaise(budgetRupees) : null;
-    const parsedDays = Number(horizonDays);
     setCopilotContext({
-      selectedStrategy,
-      scenarioBudgetPaise: parsedBudget,
-      scenarioHorizonDays:
-        Number.isInteger(parsedDays) && parsedDays >= 1 && parsedDays <= 365 ? parsedDays : 30,
-      customRepaymentsPaise: Object.keys(liveCustomMap).length > 0 ? liveCustomMap : null,
+      selectedStrategy: comparison ? selectedStrategy : null,
+      scenarioBudgetPaise: comparison?.budget_paise ?? null,
+      scenarioHorizonDays: comparison?.horizon_days ?? 30,
+      customRepaymentsPaise: simulation ? Object.fromEntries(
+        simulation.balances.filter((b) => b.repayment_paise > 0).map((b) => [b.account_key, b.repayment_paise])
+      ) : null,
     });
-  }, [selectedStrategy, budgetRupees, horizonDays, liveCustomMap, setCopilotContext]);
+    return () => setCopilotContext({
+      selectedStrategy: null, scenarioBudgetPaise: null, scenarioHorizonDays: 30, customRepaymentsPaise: null,
+    });
+  }, [comparison, selectedStrategy, simulation, setCopilotContext]);
 
   const liveRemainingDiscretionaryPaise =
     comparison !== null ? comparison.discretionary_capacity_paise - liveCustomTotalPaise : null;
@@ -342,26 +320,22 @@ export function RepaymentLabPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <SlidersHorizontal className="h-6 w-6 text-pine" aria-hidden="true" />
+
             Repayment Lab
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Compare four ways to allocate your budget—without changing any saved records.
+            Use one budget for the entire period. Required payments come first.
           </p>
         </div>
         <ReportDownloadButton
           profileId={activeProfile.id}
           snapshotId={activeSnapshot.id}
           strategy={selectedStrategy}
-          budgetPaise={budgetRupees.trim() ? parseRupeesToPaise(budgetRupees) : null}
-          horizonDays={
-            Number.isInteger(Number(horizonDays)) && Number(horizonDays) >= 1 && Number(horizonDays) <= 365
-              ? Number(horizonDays)
-              : 30
-          }
+          budgetPaise={comparison?.budget_paise ?? null}
+          horizonDays={comparison?.horizon_days ?? 30}
           label="Download Strategy PDF"
         />
       </div>
@@ -373,23 +347,22 @@ export function RepaymentLabPage() {
         bureauScore={activeSnapshot.bureau_score}
         scoreObservationDate={activeSnapshot.score_observation_date}
         isHypothetical
-        hypotheticalNote="Hypothetical lab · Simulations never modify saved records"
+        hypotheticalNote="Hypothetical · Saved records stay unchanged"
       />
 
-      {/* 1. Budget Controls + Contractual Capacity Strip */}
       <section className="space-y-5 border-b border-border pb-7">
         <form
           onSubmit={handleCompareSubmit}
-          className="rounded-2xl bg-surface border border-border p-5 space-y-4"
+          className="rounded-lg bg-surface p-4 sm:p-5 space-y-4"
         >
-          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-end">
+          <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-start">
             <div className="flex-1 min-w-[200px]">
               <RupeeInput
                 id="lab-budget"
-                label="Total Window Budget (₹)"
+                label="Total budget"
                 required
                 value={budgetRupees}
-                onChange={setBudgetRupees}
+                onChange={(value) => { clearPreview(); setBudgetRupees(value); }}
                 placeholder="e.g. 18000"
                 helperText={
                   activeSnapshot.monthly_repayment_budget_paise !== null &&
@@ -402,7 +375,7 @@ export function RepaymentLabPage() {
 
             <div className="shrink-0">
               <label htmlFor="lab-horizon" className="block text-xs font-medium text-ink mb-1">
-                Horizon (Days, 1–365)
+                Period in days (1–365)
               </label>
               <div className="flex flex-wrap items-center gap-2">
                 <input
@@ -411,14 +384,15 @@ export function RepaymentLabPage() {
                   min={1}
                   max={365}
                   value={horizonDays}
-                  onChange={(e) => setHorizonDays(e.target.value)}
+                  onChange={(e) => { clearPreview(); setHorizonDays(e.target.value); }}
                   className="w-20 rounded-xl border border-border-strong bg-surface px-3 py-2 text-sm text-ink tabular-nums focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine/25"
                 />
                 {[30, 60, 90].map((d) => (
                   <button
                     key={d}
                     type="button"
-                    onClick={() => setHorizonDays(String(d))}
+                    aria-pressed={horizonDays === String(d)}
+                    onClick={() => { clearPreview(); setHorizonDays(String(d)); }}
                     className={`rounded-lg border px-2.5 py-2 text-xs font-medium ${
                       horizonDays === String(d)
                         ? 'border-pine bg-pine text-white'
@@ -436,7 +410,7 @@ export function RepaymentLabPage() {
                 type="submit"
                 loading={loadingCompare}
                 loadingLabel="Comparing..."
-                className="w-full md:w-auto"
+                className="w-full md:w-auto md:mt-5"
               >
                 <Play className="h-4 w-4" aria-hidden="true" />
                 Compare Strategies
@@ -444,6 +418,9 @@ export function RepaymentLabPage() {
             </div>
           </div>
 
+          {needsComparison && !loadingCompare && (
+            <p role="status" className="text-sm text-warning">Compare strategies to apply edits. Results, Copilot and the PDF use the last applied budget.</p>
+          )}
           {compareError && (
             <ErrorBanner
               message={compareError}
@@ -456,27 +433,27 @@ export function RepaymentLabPage() {
         {comparison && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-6 flex-1 text-xs">
+              <dl className="metrics grid grid-cols-2 sm:grid-cols-4 gap-4 flex-auto sm:flex-1 text-xs">
                 <div>
-                  <dt className="text-ink-subtle">Entered Budget</dt>
+                  <dt className="text-ink-subtle">{comparison.horizon_days}-day budget</dt>
                   <dd className="mt-0.5 font-display text-xl font-bold text-ink tabular-nums">
                     {formatINR(comparison.budget_paise)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-ink-subtle">Contractual Obligations</dt>
+                  <dt className="text-ink-subtle">Known obligations</dt>
                   <dd className="mt-0.5 font-display text-xl font-bold text-ink tabular-nums">
                     {formatINR(comparison.known_contractual_obligations_paise)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-ink-subtle">Discretionary Funds</dt>
+                  <dt className="text-ink-subtle">Available for extras</dt>
                   <dd className="mt-0.5 font-display text-xl font-bold text-pine tabular-nums">
                     {formatINR(comparison.discretionary_capacity_paise)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-ink-subtle">Funding Gap</dt>
+                  <dt className="text-ink-subtle">Funding gap</dt>
                   <dd
                     className={`mt-0.5 font-display text-xl font-bold tabular-nums ${
                       comparison.budget_shortfall_paise > 0 ? 'text-critical' : 'text-pine'
@@ -504,7 +481,12 @@ export function RepaymentLabPage() {
               </Badge>
             </div>
 
-            <p className="text-xs text-ink-muted">{comparison.guidance}</p>
+            {comparison.budget_shortfall_paise > 0 ? (
+              <div role="alert" className="border-l-4 border-critical bg-critical-soft px-4 py-3 text-sm text-critical">
+                <strong>At least {formatINR(comparison.budget_shortfall_paise)} short. Extra payments are blocked.</strong>
+                <p>{comparison.guidance}</p>
+              </div>
+            ) : <p className="text-xs text-ink-muted">{comparison.guidance}</p>}
 
             {(comparison.potentially_overlapping_keys.length > 0 ||
               comparison.obligation_data_issues.length > 0) && (
@@ -532,138 +514,48 @@ export function RepaymentLabPage() {
 
       {comparison && (
         <>
-          {/* 2. Four Interactive Strategy Cards */}
-          <section aria-labelledby="strategies-heading" className="space-y-4">
+
+          <section aria-labelledby="strategies-heading" className="space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="strategies-heading" className="font-display text-lg font-bold text-ink">
-                Compare Four Strategies
-              </h2>
-              <span className="text-xs text-ink-subtle">
-                Each optimizes a different trade-off — select one to inspect account allocations
-              </span>
+              <h2 id="strategies-heading" className="text-xl font-bold">Compare four strategies</h2>
+              <a href="#custom" className="text-sm font-semibold text-pine underline underline-offset-4">Test your own payments</a>
             </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <p className="text-sm text-ink-muted">
+              {activeStrategy?.before_utilization.aggregate_percent == null ? 'Usage is unavailable without reported open revolving limits.' : <>
+              Before payment, overall usage was <strong>{formatPercent(activeStrategy?.before_utilization.aggregate_percent, 2)}</strong> across known limits.
+              The highest single account was <strong>{formatPercent(activeStrategy?.before_utilization.maximum_percent, 2)}</strong>.
+              </>}
+            </p>
+            <div className="divide-y divide-border border-y border-border">
+              <div className="strategy-row strategy-header text-xs text-ink-muted" aria-hidden="true">
+                <span>Select to see payments</span><span>Extra paid</span><span>Overall after</span>
+                <span>Highest after</span><span>Est. saved / month</span>
+              </div>
               {comparison.strategies.map((strat) => {
-                const isSelected = activeStrategy?.strategy === strat.strategy;
-                const meta = STRATEGY_OBJECTIVES[strat.strategy];
+                const selected = activeStrategy?.strategy === strat.strategy;
                 return (
-                  <button
-                    key={strat.strategy}
-                    type="button"
-                    onClick={() => setSelectedStrategy(strat.strategy)}
-                    aria-pressed={isSelected}
-                    className={`text-left rounded-2xl border p-4 flex flex-col justify-between transition-colors duration-150 ${
-                      isSelected
-                        ? 'border-pine bg-surface ring-2 ring-pine/30'
-                        : 'border-border bg-surface/70 hover:bg-surface hover:border-border-strong'
-                    }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-sm font-bold text-ink">
+                  <div key={strat.strategy} className={`strategy-row relative text-sm tabular-nums ${selected ? 'bg-leaf-soft' : 'hover:bg-pine-soft'}`}>
+                    <div>
+                      <h3 className="font-bold text-pine">
+                        <button type="button" aria-pressed={selected} onClick={() => setSelectedStrategy(strat.strategy)}
+                          className="after:absolute after:inset-0 text-left focus-visible:after:outline">
                           {strategyLabel(strat.strategy)}
-                        </h3>
-                        {strat.conditional ? (
-                          <Badge tone="warning">Conditional</Badge>
-                        ) : isSelected ? (
-                          <Badge tone="pine">Selected</Badge>
-                        ) : null}
-                      </div>
-                      <p className="text-xs font-medium text-ink leading-snug">{meta.objective}</p>
-                      <p className="text-[11px] text-ink-muted leading-snug">{meta.tradeoff}</p>
+                        </button>
+                        {selected && <CheckCircle2 aria-hidden="true" className="ml-2 inline h-4 w-4" />}
+                      </h3>
+                      <p className="text-xs text-ink-muted">{STRATEGY_OBJECTIVES[strat.strategy]}{strat.conditional && ' · Conditional'}</p>
                     </div>
-
-                    <dl className="mt-4 space-y-1.5 border-t border-border pt-3 text-xs">
-                      <div className="flex justify-between">
-                        <dt className="text-ink-subtle">Extra Paid</dt>
-                        <dd className="font-semibold text-pine tabular-nums">
-                          {formatINR(strat.discretionary_payment_paise)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-ink-subtle">Max Card Util</dt>
-                        <dd className="font-semibold text-ink tabular-nums">
-                          {formatPercent(strat.before_utilization.maximum_percent)} →{' '}
-                          {formatPercent(strat.after_utilization.maximum_percent)}
-                        </dd>
-                      </div>
-                      <div className="flex justify-between">
-                        <dt className="text-ink-subtle">Est. Interest Saved/mo</dt>
-                        <dd className="font-semibold text-pine tabular-nums">
-                          {strat.estimated_monthly_interest_reduction_paise !== null
-                            ? formatINR(strat.estimated_monthly_interest_reduction_paise, true)
-                            : 'N/A'}
-                        </dd>
-                      </div>
-                    </dl>
-                  </button>
+                    <span><span className="strategy-label">Extra paid</span>{formatINR(strat.discretionary_payment_paise)}</span>
+                    <Usage label="Overall after" value={strat.after_utilization.aggregate_percent} ceiling={ceiling} />
+                    <Usage label="Highest after" value={strat.after_utilization.maximum_percent} ceiling={ceiling} />
+                    <strong><span className="strategy-label">Est. saved / month</span>{formatINR(strat.estimated_monthly_interest_reduction_paise, true)}</strong>
+                  </div>
                 );
               })}
             </div>
+            <p className="text-xs text-ink-muted">{activeStrategy?.before_utilization.maximum_percent != null && `Bars use the same 0–${formatPercent(ceiling, 2)} scale. `}Estimated monthly interest reductions use known rates only.</p>
           </section>
 
-          {/* 3. Integrated Utilization Charts */}
-          <section className="grid grid-cols-1 gap-8 lg:grid-cols-2 border-y border-border py-7">
-            <div>
-              <h3 className="font-display text-sm font-bold text-ink">
-                Post-Payment Utilization by Strategy (%)
-              </h3>
-              <p className="text-xs text-ink-subtle mb-4">
-                Peak card utilization vs aggregate revolving utilization.
-              </p>
-              <div className="h-60 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={strategyChartData}
-                    margin={{ top: 8, right: 12, left: -12, bottom: 8 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E6DC" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#52605B' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#52605B' }} unit="%" />
-                    <Tooltip />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="After Max Card %" fill="#123D32" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="After Aggregate %" fill="#7BAE58" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-
-            <div>
-              <h3 className="font-display text-sm font-bold text-ink">
-                Account Utilization: Before vs After (
-                {activeStrategy ? strategyLabel(activeStrategy.strategy) : ''})
-              </h3>
-              <p className="text-xs text-ink-subtle mb-4">
-                Open revolving accounts with a reported credit limit.
-              </p>
-              {accountUtilChartData.length > 0 ? (
-                <div className="h-60 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={accountUtilChartData}
-                      margin={{ top: 8, right: 12, left: -12, bottom: 8 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E6DC" />
-                      <XAxis dataKey="account" tick={{ fontSize: 11, fill: '#52605B' }} />
-                      <YAxis tick={{ fontSize: 11, fill: '#52605B' }} unit="%" />
-                      <Tooltip />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
-                      <Bar dataKey="Before %" fill="#B86D29" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="After %" fill="#123D32" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <div className="h-60 flex items-center justify-center text-xs text-ink-subtle">
-                  No covered revolving accounts with limits in this record.
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* 4. Selected Strategy Allocations */}
           {activeStrategy && (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -697,11 +589,11 @@ export function RepaymentLabPage() {
                     <tr className="border-b border-border text-ink-subtle">
                       <th className="py-2.5 pr-4 font-medium">Account</th>
                       <th className="py-2.5 pr-4 font-medium text-right">Before</th>
-                      <th className="py-2.5 pr-4 font-medium text-right">Obligation</th>
-                      <th className="py-2.5 pr-4 font-medium text-right">Contractual</th>
+                      <th className="py-2.5 pr-4 font-medium text-right">Due</th>
+                      <th className="py-2.5 pr-4 font-medium text-right">Required paid</th>
                       <th className="py-2.5 pr-4 font-medium text-right">Extra Paid</th>
                       <th className="py-2.5 pr-4 font-medium text-right">After</th>
-                      <th className="py-2.5 font-medium text-right">Interest Saved/mo</th>
+                      <th className="py-2.5 font-medium text-right">Est. saved/mo</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -711,10 +603,10 @@ export function RepaymentLabPage() {
                         <tr key={al.account_key}>
                           <td className="py-3 pr-4">
                             <p className="font-semibold text-ink">
-                              {info?.lender ?? al.account_key}
+                              {info ?? al.account_key}
                             </p>
-                            <p className="text-[11px] text-ink-subtle">
-                              <code>{al.account_key}</code>
+                            <p className="text-xs text-ink-subtle">
+                              {al.account_key}
                               {al.next_payment_due_date
                                 ? ` · Due ${formatDate(al.next_payment_due_date)}`
                                 : ''}
@@ -739,6 +631,11 @@ export function RepaymentLabPage() {
                           </td>
                           <td className="py-3 pr-4 text-right tabular-nums font-semibold text-ink">
                             {formatINR(al.after_balance_paise)}
+                            {activeStrategy.after_utilization.individual_percent[al.account_key] != null && (
+                              <p className="text-xs font-normal text-ink-muted">
+                                {formatPercent(activeStrategy.before_utilization.individual_percent[al.account_key])} → {formatPercent(activeStrategy.after_utilization.individual_percent[al.account_key])}
+                              </p>
+                            )}
                           </td>
                           <td className="py-3 text-right tabular-nums text-ink">
                             {al.monthly_interest_reduction_paise !== null
@@ -764,8 +661,7 @@ export function RepaymentLabPage() {
         </>
       )}
 
-      {/* 5. Custom Revolving Repayment Simulator */}
-      <section className="border-t border-border pt-8 space-y-4">
+      <section id="custom" className="border-t border-border pt-6 space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
           <div>
             <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">
@@ -773,7 +669,7 @@ export function RepaymentLabPage() {
               Test Your Own Extra Payments
             </h2>
             <p className="text-xs text-ink-muted">
-              Enter custom extra amounts on open cards after reserving contractual obligations.
+              Only extra payments reduce the preview balances. Required amounts stay in reserve.
             </p>
           </div>
           {liveRemainingDiscretionaryPaise !== null && (
@@ -782,7 +678,7 @@ export function RepaymentLabPage() {
                 liveRemainingDiscretionaryPaise < 0 ? 'text-critical' : 'text-pine'
               }`}
             >
-              Remaining discretionary capacity: {formatINR(liveRemainingDiscretionaryPaise)}
+              Remaining for extras: {formatINR(liveRemainingDiscretionaryPaise)}
             </span>
           )}
         </div>
@@ -794,7 +690,7 @@ export function RepaymentLabPage() {
         ) : (
           <form
             onSubmit={handleCustomSimulate}
-            className="rounded-2xl bg-surface border border-border p-5 space-y-4"
+            className="rounded-lg bg-surface p-4 sm:p-5 space-y-4"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {openRevolvingAccounts.map((acc) => (
@@ -802,10 +698,11 @@ export function RepaymentLabPage() {
                   key={acc.account_key}
                   id={`custom-${acc.account_key}`}
                   label={`${acc.lender_alias} (${acc.account_key})`}
-                  value={customInputs[acc.account_key] ?? '0'}
-                  onChange={(val) =>
-                    setCustomInputs((prev) => ({ ...prev, [acc.account_key]: val }))
-                  }
+                  value={customInputs[acc.account_key] ?? ''}
+                  onChange={(val) => {
+                    clearPreview();
+                    setCustomInputs((prev) => ({ ...prev, [acc.account_key]: val }));
+                  }}
                   helperText={`Balance: ${formatINR(acc.outstanding_balance_paise)}`}
                 />
               ))}
@@ -819,10 +716,14 @@ export function RepaymentLabPage() {
               />
             )}
 
+            {comparison?.budget_shortfall_paise ? (
+              <p className="text-sm font-semibold text-critical">Cover the {formatINR(comparison.budget_shortfall_paise)} gap before adding extra payments.</p>
+            ) : null}
             <div className="flex justify-end">
               <Button
                 type="submit"
                 variant="accent"
+                disabled={loadingCompare || needsComparison || Boolean(comparison?.budget_shortfall_paise)}
                 loading={loadingSim}
                 loadingLabel="Simulating..."
               >
@@ -833,7 +734,8 @@ export function RepaymentLabPage() {
         )}
 
         {simulation && (
-          <div className="space-y-4 border-t border-border pt-4">
+          <div aria-live="polite" className="space-y-4 border-t border-border pt-4">
+            <h3 className="font-bold text-pine">Custom preview · {horizonDays} days</h3>
             <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 text-xs">
               <div>
                 <dt className="text-ink-subtle">Contractual Reserve</dt>
@@ -855,7 +757,7 @@ export function RepaymentLabPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-ink-subtle">Est. Interest Saved/mo</dt>
+                <dt className="text-ink-subtle">Est. saved/mo</dt>
                 <dd className="font-semibold text-pine tabular-nums mt-0.5">
                   {simulation.monthly_interest_reduction_paise !== null
                     ? formatINR(simulation.monthly_interest_reduction_paise, true)
@@ -872,14 +774,14 @@ export function RepaymentLabPage() {
                     <th className="py-2 pr-4 font-medium text-right">Before</th>
                     <th className="py-2 pr-4 font-medium text-right">Extra Payment</th>
                     <th className="py-2 pr-4 font-medium text-right">After</th>
-                    <th className="py-2 font-medium text-right">Interest Saved/mo</th>
+                    <th className="py-2 font-medium text-right">Est. saved/mo</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {simulation.balances.map((b) => (
                     <tr key={b.account_key}>
                       <td className="py-2 pr-4 font-medium text-ink">
-                        {accountLookup.get(b.account_key)?.lender ?? b.account_key}
+                        {accountLookup.get(b.account_key) ?? b.account_key}
                       </td>
                       <td className="py-2 pr-4 text-right tabular-nums">
                         {formatINR(b.before_balance_paise)}

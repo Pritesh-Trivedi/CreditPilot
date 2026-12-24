@@ -15,7 +15,6 @@ import { api, ApiError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Badge, toneForFactorStatus } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { ProvenanceBanner } from '../components/ui/ProvenanceBanner';
 import { EmptyState, ErrorBanner, LoadingSkeleton } from '../components/ui/StateViews';
 import { formatDate, formatINR, formatPercent, humanizeKey } from '../lib/format';
 import type { ActionPlan, Analysis, Roadmap } from '../types/api';
@@ -44,14 +43,14 @@ function BureauScoreGauge({
   const clamped = hasScore ? Math.min(max, Math.max(min, score)) : min;
   const ratio = hasScore ? (clamped - min) / (max - min) : 0;
 
-  // Semi-circle arc (radius 76, center 96, 92)
+  const showScale = hasScore && bureauName?.toLowerCase().includes('cibil');
   const radius = 76;
   const circumference = Math.PI * radius;
   const dashOffset = circumference * (1 - ratio);
 
   return (
-    <div className="flex flex-col items-center sm:items-start">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col items-center">
+      <div className="flex flex-wrap justify-center items-center gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
           Reported Bureau Score
         </span>
@@ -59,7 +58,7 @@ function BureauScoreGauge({
       </div>
 
       <div className="relative mt-3 w-48 h-28 flex items-end justify-center">
-        <svg viewBox="0 0 192 108" className="w-full h-full overflow-visible" aria-hidden="true">
+        {showScale && <svg viewBox="0 0 192 108" className="w-full h-full overflow-visible" aria-hidden="true">
           <path
             d="M 20 92 A 76 76 0 0 1 172 92"
             fill="none"
@@ -79,20 +78,20 @@ function BureauScoreGauge({
               style={{ transition: 'stroke-dashoffset 320ms cubic-bezier(0.32, 0.72, 0, 1)' }}
             />
           )}
-        </svg>
-        <div className="absolute bottom-1 text-center">
-          <p className="font-display text-3xl font-bold text-pine tabular-nums leading-none">
+        </svg>}
+        <div className={showScale ? 'absolute bottom-1 text-center' : 'self-center text-center'}>
+          <p className={`font-display font-extrabold text-pine tabular-nums leading-none ${hasScore ? 'text-4xl' : 'text-2xl'}`}>
             {hasScore ? score : 'Unreported'}
           </p>
           <p className="mt-1 text-[11px] text-ink-subtle tabular-nums">
-            Range {min}–{max}
+            {showScale ? `Range ${min}–${max}` : ''}
           </p>
         </div>
       </div>
 
-      <p className="mt-2 text-xs text-ink-muted leading-relaxed max-w-xs text-center sm:text-left">
+      <p className="mt-2 text-xs text-ink-muted leading-relaxed max-w-xs text-center">
         {hasScore && scoreDate
-          ? `Observed ${formatDate(scoreDate)}. Reported score only — future changes are never predicted.`
+          ? `Reported ${formatDate(scoreDate)} · No score prediction`
           : 'No bureau score was supplied in this record. Factor analysis uses your account details.'}
       </p>
     </div>
@@ -232,6 +231,7 @@ export function OverviewPage() {
     budgetPaise !== null ? Math.max(0, budgetPaise - obligationsPaise) : null;
 
   const utilPct = utilMetrics?.covered_percent ?? null;
+  const target = analysis?.thresholds.healthy_pct;
   const utilBarWidth = utilPct !== null ? Math.min(100, Math.max(0, utilPct)) : 0;
 
   const obligationShare =
@@ -245,12 +245,12 @@ export function OverviewPage() {
   return (
     <div className="space-y-8">
       {/* Header + Primary Action */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             {activeProfile.display_name}&rsquo;s Overview
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">{activeProfile.financial_goal}</p>
+          <p className="mt-1 text-sm text-ink-muted">{activeSnapshot.source === 'synthetic' ? 'Demo profile' : 'Personal record'} · Recorded {formatDate(activeSnapshot.observation_date)}</p>
         </div>
         <Link to="/repayment-lab">
           <Button variant="primary" size="md">
@@ -260,20 +260,11 @@ export function OverviewPage() {
         </Link>
       </div>
 
-      <ProvenanceBanner
-        source={activeSnapshot.source}
-        observationDate={activeSnapshot.observation_date}
-        bureauName={activeSnapshot.bureau_name}
-        bureauScore={activeSnapshot.bureau_score}
-        scoreObservationDate={activeSnapshot.score_observation_date}
-      />
-
-      {/* 1. Understand the Situation: Asymmetric Hero */}
       <section
         aria-label="Credit position summary"
-        className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center border-b border-border pb-8"
+        className="overview-summary grid gap-6 items-center bg-surface rounded-lg p-5 sm:p-7"
       >
-        <div className="lg:col-span-5 lg:border-r lg:border-border lg:pr-8">
+        <div className="flex justify-center">
           <BureauScoreGauge
             score={activeSnapshot.bureau_score}
             bureauName={activeSnapshot.bureau_name}
@@ -281,15 +272,15 @@ export function OverviewPage() {
           />
         </div>
 
-        <div className="lg:col-span-7 space-y-6">
+        <div className="space-y-4">
           {/* Utilization indicator */}
           <div>
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
                   Revolving Utilization
                 </span>
-                <div className="mt-1 flex items-center gap-2.5">
+                <div className="mt-1 flex flex-wrap items-center gap-2.5">
                   <span className="font-display text-2xl font-bold text-ink tabular-nums">
                     {formatPercent(utilPct)}
                   </span>
@@ -306,31 +297,24 @@ export function OverviewPage() {
               </span>
             </div>
 
+            {utilPct !== null && (<>
             <div className="relative mt-2.5 h-2.5 w-full rounded-full bg-border overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  (utilPct ?? 0) > 75
+                  (utilPct ?? 0) > (analysis?.thresholds.high_pct ?? Infinity)
                     ? 'bg-critical'
-                    : (utilPct ?? 0) > 50
+                    : (utilPct ?? 0) > (analysis?.thresholds.moderate_pct ?? Infinity)
                       ? 'bg-warning'
                       : 'bg-pine'
                 }`}
                 style={{ width: `${utilBarWidth}%` }}
               />
-              {/* 30% target marker */}
-              <div
-                className="absolute inset-y-0 w-0.5 bg-ink/40"
-                style={{ left: '30%' }}
-                title="30% application target"
-              />
+              {target != null && <div className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${target}%` }} />}
             </div>
-            <div className="mt-1 flex justify-between text-[11px] text-ink-subtle tabular-nums">
-              <span>0%</span>
-              <span>30% target</span>
-              <span>50%</span>
-              <span>75%</span>
-              <span>100%</span>
+            <div className="mt-1 flex justify-between text-xs text-ink-subtle tabular-nums">
+              <span>0%</span><span>Planning target {target}%</span><span>100%</span>
             </div>
+            </>)}
           </div>
 
           {/* Repayment Budget Breakdown */}
@@ -344,7 +328,7 @@ export function OverviewPage() {
               </span>
             </div>
 
-            {budgetPaise !== null && (
+            {budgetPaise !== null && budgetPaise > 0 && (
               <div className="mt-2.5 h-2.5 w-full rounded-full bg-leaf-soft overflow-hidden flex">
                 <div
                   className={shortfallPaise > 0 ? 'bg-critical' : 'bg-pine'}
@@ -353,7 +337,7 @@ export function OverviewPage() {
               </div>
             )}
 
-            <dl className="mt-2.5 grid grid-cols-3 gap-4 text-xs">
+            <dl className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
               <div>
                 <dt className="text-ink-subtle">Known obligations</dt>
                 <dd className="mt-0.5 font-semibold text-ink tabular-nums">
@@ -361,7 +345,7 @@ export function OverviewPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-ink-subtle">Discretionary room</dt>
+                <dt className="text-ink-subtle">For extras</dt>
                 <dd className="mt-0.5 font-semibold text-pine tabular-nums">
                   {discretionaryPaise !== null ? formatINR(discretionaryPaise) : 'N/A'}
                 </dd>
@@ -384,7 +368,7 @@ export function OverviewPage() {
             <div>
               <span className="text-ink-subtle">Total observed balance: </span>
               <strong className="font-semibold text-ink tabular-nums">
-                {formatINR(totalBalancePaise)}
+                {formatINR(activeSnapshot.accounts.length ? totalBalancePaise : null)}
               </strong>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -396,20 +380,19 @@ export function OverviewPage() {
               ) : (
                 <Badge tone="leaf">
                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                  No overdue accounts
+                  No reported arrears
                 </Badge>
               )}
-              <Badge tone="neutral">{paymentMetrics?.upcoming_keys?.length ?? 0} due in 30d</Badge>
+              <Badge tone="neutral">{paymentMetrics?.upcoming_keys?.length ?? 0} due in {analysis?.thresholds.due_days}d</Badge>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Identify & Act: Next Best Action + Compact Factor Strip */}
-      <section className="grid grid-cols-1 gap-8 lg:grid-cols-12 border-b border-border pb-8">
-        <div className="lg:col-span-7 space-y-3">
+      <section className="overview-actions grid gap-7 border-b border-border pb-6">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-ink">Next Priority Action</h2>
+            <h2 className="font-display text-lg font-bold text-ink">Next priority</h2>
             <Link
               to="/improve"
               className="text-xs font-medium text-pine hover:underline inline-flex items-center gap-1"
@@ -420,8 +403,8 @@ export function OverviewPage() {
           </div>
 
           {nextAction ? (
-            <div className="rounded-2xl bg-surface border border-border p-5 space-y-3">
-              <div className="flex items-start justify-between gap-3">
+            <div className="bg-pine-soft border-l-4 border-pine p-4 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <Badge tone="warning">
                     {nextAction.priority <= 2 ? 'Urgent' : 'Recommended'} · {nextAction.timeframe}
@@ -437,7 +420,15 @@ export function OverviewPage() {
                 )}
               </div>
 
-              <p className="text-sm text-ink-muted">{nextAction.explanation}</p>
+              {nextAction.category === 'upcoming' && activeSnapshot.accounts.filter(
+                (a) => nextAction.affected_account_keys.includes(a.account_key)
+              ).map((a) => (
+                <p key={a.account_key} className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span>{a.lender_alias} · Due {formatDate(a.next_payment_due_date)}</span>
+                  <strong>{formatINR(a.minimum_payment_paise ?? a.emi_paise)}</strong>
+                </p>
+              ))}
+              {nextAction.category !== 'upcoming' && <p className="text-sm text-ink-muted">{nextAction.explanation}</p>}
               <p className="text-xs font-medium text-ink">{nextAction.suggested_action}</p>
 
               <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2">
@@ -481,7 +472,7 @@ export function OverviewPage() {
         </div>
 
         {/* Compact 6-factor overview */}
-        <div className="lg:col-span-5 space-y-3">
+        <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-ink">Credit Factors</h2>
             <Link
@@ -499,7 +490,7 @@ export function OverviewPage() {
               if (!factor) return null;
               const isUnknown = factor.data_completeness === 'missing';
               return (
-                <li key={key} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                <li key={key} className="py-2 flex items-center justify-between gap-3 text-xs">
                   <span className="font-medium text-ink">{label}</span>
                   <Badge tone={isUnknown ? 'neutral' : toneForFactorStatus(factor.status)}>
                     {isUnknown ? 'Unknown data' : humanizeKey(factor.status)}
@@ -511,7 +502,6 @@ export function OverviewPage() {
         </div>
       </section>
 
-      {/* 3. Track Progress: Visual 90-Day Roadmap Preview */}
       <section aria-label="90-day roadmap preview" className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2">

@@ -24,6 +24,8 @@ build/
 .vite/
 coverage/
 *.tsbuildinfo
+frontend/test-results/
+frontend/playwright-report/
 *.log
 
 # SQLite databases and sidecars

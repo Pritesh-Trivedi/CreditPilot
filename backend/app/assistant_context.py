@@ -12,6 +12,7 @@ from .engines.recommendations import recommend
 from .engines.repayment_optimizer import compare
 from .engines.roadmap import roadmap
 from .engines.utilization_simulator import InvalidRepayment, UtilizationRequest, UtilizationSimulation, simulate
+from .insights import with_progress
 from .models import CreditSnapshot, Profile
 from .schemas import SnapshotRead
 from .services import MissingResource, get_profile
@@ -37,6 +38,10 @@ def format_inr_paise(paise: int | None) -> str:
     if rem:
         return f"{sign}₹{s}.{rem:02d}"
     return f"{sign}₹{s}"
+
+
+def format_percent(value: float | None) -> str:
+    return "Unavailable" if value is None else f"{value}%"
 
 
 @dataclass
@@ -97,7 +102,7 @@ def build_assistant_context(
         goal = row.analysis_context.financial_goal if row.analysis_context else profile.financial_goal
 
         analysis = analyze(snapshot_read, rules)
-        action_plan = recommend(analysis, goal, row.monthly_repayment_budget_paise)
+        action_plan = with_progress(session, recommend(analysis, goal, row.monthly_repayment_budget_paise))
 
         # Bureau score evidence (explicitly preserve null/unknown)
         if snapshot_read.bureau_score is not None:
@@ -143,7 +148,9 @@ def build_assistant_context(
             else row.monthly_repayment_budget_paise
         )
         obligations_paise = action_plan.capacity.get("contractual_lower_bound_paise", 0)
-        shortfall_paise = action_plan.capacity.get("contractual_shortfall_at_least_paise")
+        if budget_paise is not None:
+            comparison = compare(snapshot_read, budget_paise, req.scenario_horizon_days, rules)
+            obligations_paise = comparison.known_contractual_obligations_paise
 
         evidence["contractual_obligations"] = EvidenceItem(
             id="contractual_obligations",
@@ -153,20 +160,11 @@ def build_assistant_context(
         )
         evidence["monthly_budget"] = EvidenceItem(
             id="monthly_budget",
-            label="Monthly repayment budget",
+            label=f"Budget for {req.scenario_horizon_days} days",
             value=format_inr_paise(budget_paise),
             route="/repayment-lab",
         )
-        if shortfall_paise is not None and int(shortfall_paise) > 0:
-            evidence["funding_gap"] = EvidenceItem(
-                id="funding_gap",
-                label="Contractual funding gap",
-                value=format_inr_paise(int(shortfall_paise)),
-                route="/repayment-lab",
-            )
-
-        if budget_paise is not None:
-            comparison = compare(snapshot_read, budget_paise, req.scenario_horizon_days, rules)
+        if comparison is not None:
             evidence["discretionary_capacity"] = EvidenceItem(
                 id="discretionary_capacity",
                 label="Discretionary capacity",
@@ -189,8 +187,8 @@ def build_assistant_context(
                     label=strat.strategy.replace("_", " ").title(),
                     value=(
                         f"Extra {format_inr_paise(strat.discretionary_payment_paise)} · "
-                        f"Max util {after_max}% · Agg {after_agg}% · "
-                        f"Interest saved/mo {format_inr_paise(int_red)}"
+                        f"Highest {format_percent(after_max)} · Overall {format_percent(after_agg)} · "
+                        f"Est. interest saved/mo {format_inr_paise(int_red)}"
                     ),
                     route="/repayment-lab",
                 )
@@ -204,8 +202,8 @@ def build_assistant_context(
         else:
             roadmap_data = roadmap(analysis, action_plan, None)
 
-        if action_plan.actions:
-            top = action_plan.actions[0]
+        top = next((a for a in action_plan.actions if a.status == "pending"), None)
+        if top:
             evidence["top_action"] = EvidenceItem(
                 id="top_action",
                 label="Top priority action",
@@ -215,12 +213,13 @@ def build_assistant_context(
                 route="/improve",
             )
 
-        if req.custom_repayments_paise:
+        if req.custom_repayments_paise is not None:
             try:
                 custom_sim = simulate(
                     snapshot_read,
                     UtilizationRequest(
                         repayments_paise=req.custom_repayments_paise,
+                        horizon_days=req.scenario_horizon_days,
                         budget_paise=req.scenario_budget_paise,
                     ),
                     rules,
@@ -229,8 +228,8 @@ def build_assistant_context(
                     id="custom_sim_utilization",
                     label="Custom simulation utilization",
                     value=(
-                        f"{custom_sim.before_utilization.aggregate_percent}% → "
-                        f"{custom_sim.after_utilization.aggregate_percent}% "
+                        f"{format_percent(custom_sim.before_utilization.aggregate_percent)} → "
+                        f"{format_percent(custom_sim.after_utilization.aggregate_percent)} "
                         f"(Extra {format_inr_paise(custom_sim.total_custom_repayment_paise)})"
                     ),
                     route="/repayment-lab",
@@ -258,7 +257,6 @@ def build_assistant_context(
             anonymized_accounts.append(
                 {
                     "account_ref": f"acct_{idx}",
-                    "account_key": acc.account_key,
                     "account_type": acc.account_type,
                     "account_status": acc.account_status,
                     "balance_inr": format_inr_paise(acc.outstanding_balance_paise),
@@ -272,7 +270,7 @@ def build_assistant_context(
     anonymized_payload = {
         "source": profile.source,
         "current_page": req.current_page,
-        "financial_goal": profile.financial_goal,
+        "financial_goal": goal if row is not None else profile.financial_goal,
         "observation_date": str(snapshot_read.observation_date) if snapshot_read else None,
         "bureau_score": snapshot_read.bureau_score if snapshot_read else None,
         "bureau_name": snapshot_read.bureau_name if snapshot_read else None,

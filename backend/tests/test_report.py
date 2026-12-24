@@ -119,3 +119,29 @@ def test_report_params_historical_snapshot_isolation_and_read_only(tmp_path):
         snaps_after = client.get(f"/api/v1/profiles/{mira['id']}/snapshots").json()["data"]
         assert len(snaps_after) == 2
         assert snaps_after[0]["monthly_repayment_budget_paise"] == 2000000
+
+
+def test_report_matches_selected_window_and_missing_limits(tmp_path):
+    captured = []
+    original = SimpleDocTemplate.build
+
+    def capture(doc, story, *args, **kwargs):
+        captured.append(_collect_story_text(story))
+        return original(doc, story, *args, **kwargs)
+
+    with _client(tmp_path) as client, patch.object(SimpleDocTemplate, "build", capture):
+        profile = client.post("/api/v1/profiles/from-demo/three-cards").json()["data"]
+        base = f"/api/v1/profiles/{profile['id']}"
+        res = client.get(base + "/report?horizon_days=1&budget_paise=100000")
+        assert res.status_code == 200
+        assert "Contractual Shortfall Alert" not in captured[-1]
+        assert "1-day budget" in captured[-1]
+        profile = client.post("/api/v1/profiles", json={
+            "display_name": "Tester", "financial_goal": "Save <more> & borrow less",
+            "initial_snapshot": {"observation_date": "2025-01-01", "accounts": [],
+                                 "monthly_repayment_budget_paise": 0},
+        }).json()["data"]
+        res = client.get(f"/api/v1/profiles/{profile['id']}/report")
+        assert res.status_code == 200
+        assert "Unavailable" in captured[-1]
+        assert "None%" not in captured[-1]

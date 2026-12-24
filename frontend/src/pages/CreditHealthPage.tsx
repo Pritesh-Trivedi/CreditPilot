@@ -136,7 +136,7 @@ export function CreditHealthPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Credit Health</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -177,33 +177,32 @@ export function CreditHealthPage() {
         </div>
       )}
 
-      {/* 1. Six Factors — Scannable Editorial List */}
       <section aria-labelledby="factors-heading" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="factors-heading" className="font-display text-lg font-bold text-ink">
             Six Credit Factors
           </h2>
           <span className="text-xs text-ink-subtle">
-            Unknown fields are kept separate from healthy results · Rule v{analysis.rule_version}
+            CreditPilot assessment · Separate from your bureau score
           </span>
         </div>
 
-        <div className="divide-y divide-border border-y border-border">
+        <div className="factor-list grid gap-x-8 border-b border-border">
           {FACTOR_ORDER.map(({ key, title }) => {
             const factor = analysis.factors[key];
             if (!factor) return null;
             const isMissing = factor.data_completeness === 'missing';
             const isPartial = factor.data_completeness === 'partial';
             return (
-              <article key={key} className="py-4">
+              <article key={key} className="border-t border-border py-4">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-0.5">
+                  <div className="w-full space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-base font-bold text-ink">{title}</h3>
+                      <h3 className="font-display text-base mr-auto font-bold text-ink">{title}</h3>
                       <Badge tone={isMissing ? 'neutral' : toneForFactorStatus(factor.status)}>
                         {isMissing ? 'Unknown' : humanizeKey(factor.status)}
                       </Badge>
-                      {isPartial && <Badge tone="warning">Partial data</Badge>}
+                      {isPartial && factor.status !== 'partial' && <Badge tone="warning">Partial data</Badge>}
                     </div>
                     <p className="text-sm text-ink-muted tabular-nums">
                       {keyEvidenceSummary(factor)}
@@ -250,7 +249,6 @@ export function CreditHealthPage() {
         </Disclosure>
       </section>
 
-      {/* 2. Account-Level Breakdown with Utilization Bars */}
       <section aria-labelledby="accounts-heading" className="space-y-4">
         <div className="flex items-baseline justify-between">
           <h2 id="accounts-heading" className="font-display text-lg font-bold text-ink">
@@ -315,20 +313,20 @@ export function CreditHealthPage() {
                         ? acc.credit_limit_paise
                           ? `Limit ${formatINR(acc.credit_limit_paise)} (${formatPercent(utilPct)})`
                           : 'Credit limit unknown'
-                        : acc.emi_paise
+                        : acc.emi_paise != null
                           ? `EMI ${formatINR(acc.emi_paise)}`
                           : 'EMI not reported'}
                     </p>
                   </div>
                 </div>
 
-                {isRevolving && utilPct !== null && (
+                {isRevolving && acc.account_status === 'open' && utilPct !== null && (
                   <div className="relative h-2 w-full rounded-full bg-border overflow-hidden">
                     <div
                       className={`h-full rounded-full ${
-                        utilPct > 75
+                        utilPct > analysis.thresholds.high_pct
                           ? 'bg-critical'
-                          : utilPct > 50
+                          : utilPct > analysis.thresholds.moderate_pct
                             ? 'bg-warning'
                             : 'bg-pine'
                       }`}
@@ -336,8 +334,8 @@ export function CreditHealthPage() {
                     />
                     <div
                       className="absolute inset-y-0 w-0.5 bg-ink/40"
-                      style={{ left: '30%' }}
-                      title="30% target"
+                      style={{ left: `${analysis.thresholds.healthy_pct}%` }}
+                      title={`${analysis.thresholds.healthy_pct}% target`}
                     />
                   </div>
                 )}

@@ -46,7 +46,7 @@ function HomeRedirect() {
 export function App() {
   return (
     <WorkspaceProvider>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <Suspense
           fallback={
             <div className="mx-auto max-w-5xl px-4 py-10">

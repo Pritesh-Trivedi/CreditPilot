@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Calculator, Info } from 'lucide-react';
+import { AlertTriangle, Info } from 'lucide-react';
 import {
   CartesianGrid,
   Legend,
@@ -12,19 +12,12 @@ import {
 } from 'recharts';
 import { api, ApiError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Disclosure } from '../components/ui/Disclosure';
 import { RupeeInput } from '../components/ui/RupeeInput';
 import { ErrorBanner, LoadingSkeleton } from '../components/ui/StateViews';
-import { formatINR, parseRupeesToPaise } from '../lib/format';
+import { formatCompactINR, formatINR, parseRupeesToPaise } from '../lib/format';
 import type { FieldError, LoanComparison } from '../types/api';
-
-function formatCompactINR(rupees: number): string {
-  if (rupees >= 100000) return `₹${(rupees / 100000).toFixed(1)}L`;
-  if (rupees >= 1000) return `₹${Math.round(rupees / 1000)}k`;
-  return `₹${rupees}`;
-}
 
 export function LoanOpportunitiesPage() {
   const { setCopilotContext } = useWorkspace();
@@ -72,28 +65,17 @@ export function LoanOpportunitiesPage() {
 
     setLoading(true);
     try {
-      const res = await api.compareLoans(
-        {
-          principal_paise: principalPaise,
-          current_annual_rate_pct: currentRate.trim(),
-          alternative_annual_rate_pct: altRate.trim(),
-          tenure_months: tenure,
-          switching_cost_paise: switchingPaise,
-          processing_cost_paise: processingPaise,
-        },
-        controller.signal
-      );
+      const loanScenario = {
+        principal_paise: principalPaise,
+        current_annual_rate_pct: currentRate.trim(),
+        alternative_annual_rate_pct: altRate.trim(),
+        tenure_months: tenure,
+        switching_cost_paise: switchingPaise,
+        processing_cost_paise: processingPaise,
+      };
+      const res = await api.compareLoans(loanScenario, controller.signal);
       setResult(res);
-      setCopilotContext({
-        loanScenario: {
-          principal_paise: principalPaise,
-          current_annual_rate_pct: currentRate.trim(),
-          alternative_annual_rate_pct: altRate.trim(),
-          tenure_months: tenure,
-          switching_cost_paise: switchingPaise,
-          processing_cost_paise: processingPaise,
-        },
-      });
+      setCopilotContext({ loanScenario });
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       if (err instanceof ApiError) {
@@ -121,26 +103,11 @@ export function LoanOpportunitiesPage() {
 
   const chartData = useMemo(() => {
     if (!result) return [];
-    const cur = result.current.schedule;
-    const alt = result.alternative.schedule;
-    const step = cur.length > 60 ? Math.ceil(cur.length / 40) : 1;
-    const rows = [];
-    for (let i = 0; i < cur.length; i += step) {
-      rows.push({
-        month: `M${cur[i].month}`,
-        'Current Balance (₹)': Math.round(cur[i].closing_balance_paise / 100),
-        'Alternative Balance (₹)': Math.round((alt[i]?.closing_balance_paise ?? 0) / 100),
-      });
-    }
-    const lastIdx = cur.length - 1;
-    if (lastIdx > 0 && lastIdx % step !== 0) {
-      rows.push({
-        month: `M${cur[lastIdx].month}`,
-        'Current Balance (₹)': Math.round(cur[lastIdx].closing_balance_paise / 100),
-        'Alternative Balance (₹)': Math.round((alt[lastIdx]?.closing_balance_paise ?? 0) / 100),
-      });
-    }
-    return rows;
+    return result.current.schedule.map((row, i) => ({
+      month: `M${row.month}`,
+      'Current balance': row.closing_balance_paise,
+      'Alternative balance': result.alternative.schedule[i].closing_balance_paise,
+    }));
   }, [result]);
 
   const activeSchedule = result
@@ -155,7 +122,7 @@ export function LoanOpportunitiesPage() {
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-          <Calculator className="h-6 w-6 text-pine" aria-hidden="true" />
+
           Loan Savings
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
@@ -166,7 +133,13 @@ export function LoanOpportunitiesPage() {
       {/* Balanced Input Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl bg-surface border border-border p-5 space-y-4"
+        onChange={() => {
+          abortRef.current?.abort();
+          setLoading(false);
+          setResult(null);
+          setCopilotContext({ loanScenario: null });
+        }}
+        className="rounded-lg bg-surface p-5 space-y-4"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <RupeeInput
@@ -269,7 +242,7 @@ export function LoanOpportunitiesPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="metrics grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
                   Net Savings (After Fees)
@@ -291,7 +264,7 @@ export function LoanOpportunitiesPage() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
                   Monthly EMI Difference
                 </span>
-                <p className="mt-1 font-display text-3xl font-bold text-ink tabular-nums">
+                <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
                   {formatINR(result.monthly_emi_difference_paise)}
                   <span className="text-sm font-normal text-ink-muted">/mo</span>
                 </p>
@@ -304,7 +277,7 @@ export function LoanOpportunitiesPage() {
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
                   Fee Break-Even
                 </span>
-                <p className="mt-1 font-display text-3xl font-bold text-ink tabular-nums">
+                <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
                   {result.break_even_month === null
                     ? 'None'
                     : result.break_even_month === 0
@@ -325,11 +298,25 @@ export function LoanOpportunitiesPage() {
                 <p className="mt-1 font-display text-2xl font-bold text-ink tabular-nums">
                   {formatINR(result.alternative_total_outlay_paise)}
                 </p>
-                <Badge tone={isUnfavorable ? 'critical' : 'leaf'} className="mt-1">
-                  {isUnfavorable ? 'Net Cost Increase' : 'Net Savings'}
-                </Badge>
+                <p className="mt-1 text-xs text-ink-subtle">Includes both upfront fees</p>
               </div>
             </div>
+            <table className="w-full table-fixed text-right text-xs sm:text-sm tabular-nums [overflow-wrap:anywhere]">
+              <thead className="text-ink-muted"><tr>
+                <th className="text-left font-medium">Fixed rate</th>
+                <th className="font-medium">Monthly EMI</th>
+                <th className="font-medium">Total interest</th>
+              </tr></thead>
+              <tbody className="divide-y divide-border">
+                {[result.current, result.alternative].map((loan, i) => (
+                  <tr key={i}>
+                    <th className="py-2 text-left font-medium">{i ? 'Alternative' : 'Current'} · {loan.annual_rate_pct}%</th>
+                    <td className="py-2">{formatINR(loan.emi_paise)}</td>
+                    <td className="py-2">{formatINR(loan.total_interest_paise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </section>
 
           {/* Amortization Chart */}
@@ -351,21 +338,23 @@ export function LoanOpportunitiesPage() {
                     tick={{ fontSize: 11, fill: '#52605B' }}
                     tickFormatter={(v) => formatCompactINR(Number(v))}
                   />
-                  <Tooltip formatter={(value) => formatINR(Number(value) * 100)} />
+                  <Tooltip formatter={(value) => formatINR(Number(value))} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Line
-                    type="monotone"
-                    dataKey="Current Balance (₹)"
-                    stroke="#B86D29"
+                    isAnimationActive={false}
+                    type="linear"
+                    dataKey="Current balance"
+                    stroke="#914D16" strokeDasharray="6 3"
                     strokeWidth={2}
-                    dot={false}
+                    dot={chartData.length === 1}
                   />
                   <Line
-                    type="monotone"
-                    dataKey="Alternative Balance (₹)"
+                    isAnimationActive={false}
+                    type="linear"
+                    dataKey="Alternative balance"
                     stroke="#123D32"
                     strokeWidth={2}
-                    dot={false}
+                    dot={chartData.length === 1}
                   />
                 </LineChart>
               </ResponsiveContainer>

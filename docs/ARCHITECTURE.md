@@ -87,12 +87,12 @@ Both routes read the selected snapshot under its profile. Budget overrides, hypo
 
 ## Frontend simulation contracts
 
-Complete captured requests and responses for all 17 operations, including both demo modes and representative 404, 409 and 422 errors, are in [API_EXAMPLES.json](API_EXAMPLES.json). The keys identify operations, and each example contains the HTTP method, path, optional JSON body, HTTP status and actual response. IDs and timestamps are illustrative. Use IDs from your own responses. The running backend serves the machine-readable type contract at `/openapi.json`.
+Captured requests and responses for the original 17 operations, including both demo modes and representative 404, 409 and 422 errors, are in [API_EXAMPLES.json](API_EXAMPLES.json). The keys identify operations, and each example contains the HTTP method, path, optional JSON body, HTTP status and actual response. IDs and timestamps are illustrative. Use IDs from your own responses. The running backend serves the machine-readable type contract at `/openapi.json`.
 
 | Method and path relative to /api/v1 | Request | Response inside data |
 | --- | --- | --- |
 | POST /calculators/loan-comparison | Required positive `principal_paise`, nonnegative `current_annual_rate_pct`, `alternative_annual_rate_pct` and integer `tenure_months` from 1 to 600. Optional nonnegative integer `switching_cost_paise` and `processing_cost_paise` default to zero. | Two loan summaries with regular EMI and complete monthly schedules, signed differences, upfront fees, alternative outlay including fees, break-even month and assumptions. Rate outputs are decimal strings. |
-| POST /profiles/{profile_id}/simulations/utilization | Required `repayments_paise` object mapping snapshot account keys to nonnegative integer extra payments. Optional `budget_paise` overrides the saved total budget. Optional query `snapshot_id` selects history. | Before/after balances and utilization, known contractual reserve, discretionary capacity, submitted total, illustrative monthly interest reduction and coverage. |
+| POST /profiles/{profile_id}/simulations/utilization | Required `repayments_paise` object mapping snapshot account keys to nonnegative integer extra payments. Optional `budget_paise` overrides the saved total budget. Optional `horizon_days` (1–365) sets the reserve window. Omitting it uses the snapshot rules. Optional query `snapshot_id` selects history. | Before/after balances and utilization, known contractual reserve, discretionary capacity, submitted total, illustrative monthly interest reduction and coverage. |
 
 ### Loan comparison
 
@@ -104,7 +104,7 @@ Differences are current less alternative. Gross savings equals the difference in
 
 ### Custom revolving repayment
 
-The engine reserves the captured window's known overlap-aware obligations across accounts. It validates each extra payment against its open revolving account's remaining principal after that reserve. When a total budget is available, extra payments must also fit the remaining discretionary capacity. With no saved or supplied budget, account constraints still apply and capacity is null. An empty repayment map provides a baseline. Only the submitted extra payments are applied to the displayed balances. The contractual reserve is not posted as another payment.
+The engine reserves overlap-aware obligations across accounts. The request may override the captured window. The Lab passes the applied comparison period explicitly. It validates each extra payment against its open revolving account's remaining principal after that reserve. When a total budget is available, extra payments must also fit the remaining discretionary capacity. With no saved or supplied budget, account constraints still apply and capacity is null. An empty repayment map provides a baseline. Only the submitted extra payments are applied to the displayed balances. The contractual reserve is not posted as another payment.
 
 The simulator uses the optimizer's covered-utilization and APR/12 exposure helpers. Missing limits are excluded from covered ratios and missing APRs are listed. Monthly exposure reductions use exact fractions of known rates and round the aggregate once to the nearest paise, ties to even. Read-only scenarios select a snapshot under its profile and return the normal validation envelope for ineligible accounts, excessive amounts or a budget violation.
 
@@ -119,7 +119,7 @@ The React + TypeScript + Vite frontend lives under `frontend/src/` and communica
 | Module under `frontend/src` | Responsibility |
 | --- | --- |
 | `types/api.ts`, `lib/format.ts` | TypeScript contracts matching backend schemas, `en-IN` currency formatting, and rupee-to-paise parsing |
-| `api/client.ts` | Centralized fetch wrapper for all 17 REST operations with `AbortSignal` support and typed `ApiError` field errors |
+| `api/client.ts` | Centralized fetch wrapper for all 20 REST operations with `AbortSignal` support and typed `ApiError` field errors |
 | `context/WorkspaceContext.tsx` | In-memory active profile, observation snapshot selection, abort-safe refetches, and mutation invalidation (no sensitive storage persistence) |
 | `components/layout/AppShell.tsx` | Responsive desktop sidebar, mobile drawer, top-bar profile switcher, and observation date selector |
 | `components/ui/*` | Design-system primitives (`Button`, `Badge`, `ProvenanceBanner`, `RupeeInput`, `LoadingSkeleton`, `ErrorBanner`, `EmptyState`) |
@@ -127,15 +127,15 @@ The React + TypeScript + Vite frontend lives under `frontend/src/` and communica
 | `pages/OverviewPage.tsx` | Reported bureau score attribution, utilization, capacity, next priority action, and 90-day roadmap preview |
 | `pages/CreditHealthPage.tsx` | Six analysis factors, missing-data explanations, rule thresholds, and account-level breakdown |
 | `pages/ImprovePage.tsx` | Prioritized recommendations with persistent self-reported completion and 90-day roadmap with strategy comparison |
-| `pages/RepaymentLabPage.tsx` | Four-strategy comparison, Recharts utilization/strategy charts, account allocations, and custom revolving repayment simulator |
+| `pages/RepaymentLabPage.tsx` | Four-strategy comparison, aligned strategy metrics with shared-scale utilization bars, account allocations, and custom revolving repayment simulator |
 | `pages/LoanOpportunitiesPage.tsx` | Fixed-rate EMI comparison, upfront fees, net savings, break-even month, Recharts amortization chart, and schedule table |
-| `pages/CreditJourneyPage.tsx` | Historical observation timeline, Recharts balance/utilization trends, and new dated observation entry |
+| `pages/CreditJourneyPage.tsx` | Historical observation timeline, Recharts balance and utilization trends, individual reported score points, and new dated observation entry |
 | `pages/ProfileManagementPage.tsx` | Profile switching, goal/name editing, and historical snapshot selection |
 | `components/copilot/CopilotPanel.tsx` | Context-aware Credit Copilot (desktop collapsible right panel, mobile full-screen overlay) |
 
 ## Credit Copilot (Groq + deterministic fallback)
 
-The backend exposes `GET /api/v1/assistant/status` and `POST /api/v1/profiles/{profile_id}/assistant` via `assistant_router.py`. `assistant_context.py` builds server-side financial context from existing engines (`credit_health`, `recommendations`, `repayment_optimizer`, `roadmap`, `utilization_simulator`, `loan_savings`) while redacting `display_name` and `lender_alias`. `assistant_service.py` enforces per-profile rate limiting, explicit opt-in consent for manual profiles, prompt-injection checks, Pydantic validation of Groq JSON responses, and deterministic contextual fallback when `GROQ_API_KEY` is absent, disabled, timed out, rate-limited, or malformed.
+The backend exposes `GET /api/v1/assistant/status` and `POST /api/v1/profiles/{profile_id}/assistant` via `assistant_router.py`. `assistant_context.py` builds server-side financial context from existing engines (`credit_health`, `recommendations`, `repayment_optimizer`, `roadmap`, `utilization_simulator`, `loan_savings`) while omitting account keys and redacting known names, lender aliases and common identifiers from outbound text. `assistant_service.py` enforces per-profile rate limiting, explicit opt-in consent for manual profiles, prompt-injection checks, Pydantic validation of Groq JSON responses, and deterministic contextual fallback when `GROQ_API_KEY` is absent, disabled, timed out, rate-limited, or malformed.
 
 ## Public Demo Mode & Session Isolation
 
@@ -143,4 +143,4 @@ When `PUBLIC_DEMO_MODE=true`, `api.py` blocks manual profile creation (`403 publ
 
 ## Credit Improvement Report PDF
 
-`report_router.py` exposes `GET /api/v1/profiles/{profile_id}/report` (with optional `snapshot_id`, `strategy`, `budget_paise`, and `horizon_days`). `report_service.py` recomputes all observed factors, actions, repayment comparisons, and 30/60/90-day milestones server-side and renders an in-memory A4 PDF using ReportLab (`SegoeUI` Unicode TTF for `₹` formatting where available), omitting personal identifiers, API keys, and AI conversation history. Frontend download controls with loading, error, and retry states are exposed in `ImprovePage.tsx` and `RepaymentLabPage.tsx` via `ReportDownloadButton.tsx`.
+`report_router.py` exposes `GET /api/v1/profiles/{profile_id}/report` (with optional `snapshot_id`, `strategy`, `budget_paise`, and `horizon_days`). `report_service.py` recomputes all observed factors, actions, repayment comparisons, and 30/60/90-day milestones server-side and renders an in-memory A4 PDF using ReportLab (bundled DejaVu Sans fonts for `₹`), omitting personal identifiers, API keys, and AI conversation history. Frontend download controls with loading, error, and retry states are exposed in `ImprovePage.tsx` and `RepaymentLabPage.tsx` via `ReportDownloadButton.tsx`.

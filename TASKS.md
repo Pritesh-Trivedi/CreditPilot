@@ -48,6 +48,8 @@
 - [x] Implement downloadable personalized Credit Improvement Report PDF (`GET /api/v1/profiles/{profile_id}/report`) with ReportLab and frontend download controls.
 - [x] Implement public demo session isolation (`PUBLIC_DEMO_MODE=true`), portable DejaVu Sans PDF fonts, Playwright smoke suite, and production configuration hardening.
 
+- [x] Refine the release interface, verify the regression suites, and capture synthetic demo screenshots. See [release QA](docs/RELEASE_QA.md).
+
 ## Optional extension — Grounded assistant
 
 - [x] Proceed only if the core demo is ready. Route Groq calls through the backend with a server-side environment key.

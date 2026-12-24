@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Plus, Save, Users } from 'lucide-react';
+import { Check, Plus, Save } from 'lucide-react';
 import { api, ApiError } from '../api/client';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { Badge } from '../components/ui/Badge';
@@ -38,9 +38,10 @@ export function ProfileManagementPage() {
       setError(null);
       setIsNetworkError(false);
       setFields([]);
-      setSavedNotice(null);
     }
   }, [activeProfile]);
+
+  useEffect(() => setSavedNotice(null), [activeProfile?.id]);
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -83,28 +84,28 @@ export function ProfileManagementPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
-            <Users className="h-6 w-6 text-pine" aria-hidden="true" />
+
             Profiles
           </h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Switch between demo and personal profiles, update your goal, or pick a recorded date.
+            Goal changes apply to future observations. Earlier records keep their original goal.
           </p>
         </div>
 
         <Link to="/onboarding">
           <Button variant="accent" size="md">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Add Demo or Manual Profile
+            Add profile
           </Button>
         </Link>
       </div>
 
       {/* Active Profile Editor */}
       {activeProfile && (
-        <section className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+        <section className="border-y border-border py-5 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-ink">
               Active Profile ({activeProfile.display_name})
@@ -205,7 +206,6 @@ export function ProfileManagementPage() {
                     <Badge tone={p.source === 'synthetic' ? 'synthetic' : 'manual'}>
                       {p.source === 'synthetic' ? 'Demo profile' : 'Personal'}
                     </Badge>
-                    {isActive && <Badge tone="pine">Active</Badge>}
                   </div>
                   <p className="text-sm text-ink-muted">{p.financial_goal}</p>
                   <p className="text-[11px] text-ink-subtle">
@@ -216,6 +216,7 @@ export function ProfileManagementPage() {
                 <Button
                   variant={isActive ? 'primary' : 'secondary'}
                   size="sm"
+                  disabled={isActive}
                   onClick={() => selectProfile(p.id)}
                 >
                   {isActive ? 'Active Profile' : 'Switch to Profile'}

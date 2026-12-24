@@ -1,4 +1,5 @@
 import io
+from html import escape
 from datetime import date
 from pathlib import Path
 from typing import Literal
@@ -23,13 +24,14 @@ from reportlab.platypus import (
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .assistant_context import format_inr_paise
+from .assistant_context import format_inr_paise, format_percent
 from .engines.credit_health import Rules, analyze
 from .engines.planning_contracts import Comparison, Strategy, StrategyName
 from .engines.recommendations import recommend
 from .engines.repayment_optimizer import compare
 from .engines.roadmap import roadmap
-from .models import ActionProgress, CreditSnapshot
+from .insights import with_progress
+from .models import CreditSnapshot
 from .schemas import SnapshotRead
 from .services import MissingResource, get_profile
 
@@ -184,25 +186,7 @@ def build_credit_report_pdf(
     effective_budget = snapshot.monthly_repayment_budget_paise if budget_paise is None else budget_paise
 
     analysis = analyze(snapshot, rules)
-    action_plan = recommend(analysis, goal, effective_budget)
-
-    # Apply persisted user-reported completion status
-    keys = [a.action_key for a in action_plan.actions]
-    if keys:
-        records = {
-            r.action_key: r
-            for r in session.scalars(
-                select(ActionProgress).where(
-                    ActionProgress.profile_id == profile_id,
-                    ActionProgress.action_key.in_(keys),
-                )
-            )
-        }
-        for action in action_plan.actions:
-            rec = records.get(action.action_key)
-            if rec:
-                action.status = rec.status
-                action.completed_at = rec.completed_at
+    action_plan = with_progress(session, recommend(analysis, goal, effective_budget))
 
     comparison: Comparison | None = None
     selected_strategy_obj: Strategy | None = None
@@ -246,6 +230,7 @@ def build_credit_report_pdf(
         fontSize=11,
         leading=14,
         textColor=PINE,
+        keepWithNext=True,
         spaceBefore=4,
         spaceAfter=3,
     )
@@ -287,7 +272,7 @@ def build_credit_report_pdf(
         canvas.rect(0, h - 4 * mm, w, 4 * mm, fill=1, stroke=0)
         canvas.setFont(_FONT_BOLD, 8)
         canvas.setFillColor(PINE)
-        canvas.drawString(16 * mm, h - 11 * mm, "CreditPilot  ·  Better credit starts with a plan.")
+        canvas.drawString(16 * mm, h - 11 * mm, "CreditPilot")
         canvas.setFont(_FONT_REGULAR, 7.5)
         canvas.setFillColor(INK_MUTED)
         canvas.drawRightString(
@@ -321,7 +306,7 @@ def build_credit_report_pdf(
     story.append(Spacer(1, 2 * mm))
     story.append(
         Paragraph(
-            f"<b>Provenance:</b> {provenance_label} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Goal:</b> {goal}",
+            f"<b>Provenance:</b> {provenance_label} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Goal:</b> {escape(goal)}",
             s_body,
         )
     )
@@ -330,21 +315,19 @@ def build_credit_report_pdf(
         if snapshot.bureau_score is not None
         else "Unreported / Unknown (no bureau score supplied)"
     )
-    story.append(Paragraph(f"<b>Reported Bureau Score:</b> {score_str}", s_body))
+    story.append(Paragraph(f"<b>Reported Bureau Score:</b> {escape(score_str)}", s_body))
     story.append(Spacer(1, 3 * mm))
 
     # 7. Repayment Capacity, Obligations & Shortfall Strip
-    obligations_paise = int(action_plan.capacity.get("contractual_lower_bound_paise", 0))
-    shortfall_paise = action_plan.capacity.get("contractual_shortfall_at_least_paise")
-    discretionary_paise = (
-        max(0, effective_budget - obligations_paise) if effective_budget is not None else None
-    )
+    obligations_paise = comparison.known_contractual_obligations_paise if comparison else action_plan.capacity["contractual_lower_bound_paise"]
+    shortfall_paise = comparison.budget_shortfall_paise if comparison else None
+    discretionary_paise = comparison.discretionary_capacity_paise if comparison else None
     util_pct = analysis.factors["credit_utilization"].metrics.get("covered_percent")
 
     kpi_data = [
         [
             Paragraph("<b>Revolving Utilization</b>", s_tbl),
-            Paragraph("<b>Monthly Budget</b>", s_tbl),
+            Paragraph(f"<b>{horizon_days}-day budget</b>", s_tbl),
             Paragraph("<b>Known Obligations</b>", s_tbl),
             Paragraph("<b>Discretionary Room</b>", s_tbl),
             Paragraph("<b>Funding Shortfall</b>", s_tbl),
@@ -477,11 +460,8 @@ def build_credit_report_pdf(
         if acc.credit_limit_paise:
             pct = (acc.outstanding_balance_paise / acc.credit_limit_paise) * 100
             util_str = f"{_money(acc.credit_limit_paise)} ({pct:.1f}%)"
-        ov_str = (
-            f"{_money(acc.overdue_amount_paise or 0)} ({acc.days_past_due or 0}d)"
-            if (acc.overdue_amount_paise or 0) > 0 or (acc.days_past_due or 0) > 0
-            else "None"
-        )
+        days = f"{acc.days_past_due}d" if acc.days_past_due is not None else "days unknown"
+        ov_str = f"{_money(acc.overdue_amount_paise)} ({days})"
         acc_rows.append(
             [
                 Paragraph(f"<b>{acc.account_key}</b> ({acc.account_status})", s_tbl),
@@ -490,7 +470,7 @@ def build_credit_report_pdf(
                 Paragraph(util_str, s_tbl),
                 Paragraph(f"{acc.annual_interest_rate_pct}%" if acc.annual_interest_rate_pct is not None else "Unknown", s_tbl),
                 Paragraph(ov_str, s_tbl),
-                Paragraph(_money(acc.minimum_payment_paise or acc.emi_paise), s_tbl),
+                Paragraph(_money(acc.minimum_payment_paise if acc.minimum_payment_paise is not None else acc.emi_paise), s_tbl),
             ]
         )
     acc_table = Table(
@@ -564,8 +544,9 @@ def build_credit_report_pdf(
         )
     )
     if comparison is not None and selected_strategy_obj is not None:
-        story.append(_build_strategy_chart(comparison))
-        story.append(Spacer(1, 2 * mm))
+        if all(s.after_utilization.maximum_percent is not None for s in comparison.strategies):
+            story.append(_build_strategy_chart(comparison))
+            story.append(Spacer(1, 2 * mm))
 
         strat_rows = [
             [
@@ -582,8 +563,8 @@ def build_credit_report_pdf(
                 [
                     Paragraph(f"<b>{_human(s.strategy)}</b>{marker}", s_tbl),
                     Paragraph(_money(s.discretionary_payment_paise), s_tbl),
-                    Paragraph(f"{s.after_utilization.aggregate_percent}%", s_tbl),
-                    Paragraph(f"{s.after_utilization.maximum_percent}%", s_tbl),
+                    Paragraph(format_percent(s.after_utilization.aggregate_percent), s_tbl),
+                    Paragraph(format_percent(s.after_utilization.maximum_percent), s_tbl),
                     Paragraph(_money(s.estimated_monthly_interest_reduction_paise), s_tbl),
                 ]
             )
@@ -598,6 +579,7 @@ def build_credit_report_pdf(
                 ]
             )
         )
+        st_table.splitByRow = 0
         story.append(st_table)
         story.append(Spacer(1, 3 * mm))
 
@@ -660,11 +642,11 @@ def build_credit_report_pdf(
         ]
     ]
     for m in roadmap_data.milestones:
-        steps_html = "<br/>".join(f"• {s}" for s in m.suggested_actions)
+        steps_html = "<br/>".join(f"• {escape(s)}" for s in m.suggested_actions)
         rm_rows.append(
             [
                 Paragraph(f"<b>Day {m.day}</b><br/>{m.review_date.isoformat()}", s_tbl),
-                Paragraph(f"<b>{m.target}</b><br/>{steps_html}", s_tbl),
+                Paragraph(f"<b>{escape(m.target)}</b><br/>{steps_html}", s_tbl),
                 Paragraph(m.review_checkpoint, s_tbl),
             ]
         )

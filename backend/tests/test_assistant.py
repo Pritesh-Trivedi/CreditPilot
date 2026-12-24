@@ -113,7 +113,7 @@ def test_manual_profile_consent_and_redaction(tmp_path):
             "/api/v1/profiles",
             json={
                 "display_name": "Priya SecretName",
-                "financial_goal": "Reduce card balance",
+                "financial_goal": "Reduce card balance with Secret Bank Alias test@example.org",
                 "initial_snapshot": {
                     "observation_date": "2026-09-30",
                     "monthly_repayment_budget_paise": 100000,
@@ -190,7 +190,7 @@ def test_manual_profile_consent_and_redaction(tmp_path):
         with patch("backend.app.assistant_service.httpx.Client", FakeClient):
             res_yes = client.post(
                 f"/api/v1/profiles/{created['id']}/assistant",
-                json={"question": "How is my utilization?", "external_ai_consent": True},
+                json={"question": "How is my utilization at Secret Bank Alias?", "external_ai_consent": True},
             )
             assert res_yes.status_code == 200
             data = res_yes.json()["data"]
@@ -199,6 +199,8 @@ def test_manual_profile_consent_and_redaction(tmp_path):
             serialized = json.dumps(captured["payload"])
             assert "Priya SecretName" not in serialized
             assert "Secret Bank Alias" not in serialized
+            assert "test@example.org" not in serialized
+            assert "everyday" not in serialized
 
 
 def test_provider_failures_and_prompt_injection(tmp_path):
@@ -421,6 +423,12 @@ def test_gpt_oss_params_non_gpt_oss_override_and_error_categories(tmp_path, capl
             r = client3.post(f"/api/v1/profiles/{mira3['id']}/assistant", json={"question": "Help"})
             assert r.json()["data"]["fallback_reason"] == "rate_limited"
 
+        with patch(
+            "backend.app.assistant_service.httpx.Client",
+            make_err_client(500, {"error": {"code": "untrusted provider text"}}),
+        ):
+            client3.post(f"/api/v1/profiles/{mira3['id']}/assistant", json={"question": "Help"})
+        assert "untrusted provider text" not in caplog.text
         assert "gsk_never_log_me" not in caplog.text
 
         # Ungrounded claim (invented rupee figure) rejected
@@ -455,3 +463,47 @@ def test_gpt_oss_params_non_gpt_oss_override_and_error_categories(tmp_path, capl
             r = client3.post(f"/api/v1/profiles/{mira3['id']}/assistant", json={"question": "Help"})
             assert r.json()["data"]["mode"] == "deterministic"
             assert r.json()["data"]["fallback_reason"] == "ungrounded_claim"
+
+
+def test_scenario_window_progress_and_evidence(tmp_path):
+    with _make_client(tmp_path, groq_api_key=None) as client:
+        profile = client.post("/api/v1/profiles/from-demo/three-cards").json()["data"]
+        base = f"/api/v1/profiles/{profile['id']}"
+        actions = client.get(base + "/actions").json()["data"]["actions"]
+        client.patch(base + "/actions/" + actions[0]["action_key"], json={"status": "user_completed"})
+        reply = client.post(base + "/assistant", json={"question": "What action is next?"}).json()["data"]
+        assert actions[1]["title"] in reply["answer"]
+
+        scenario = {"horizon_days": 1, "budget_paise": 100000}
+        comparison = client.post(base + "/repayment-plans/compare", json=scenario).json()["data"]
+        sim = client.post(base + "/simulations/utilization", json={
+            **scenario, "repayments_paise": {"travel": 50000},
+        }).json()["data"]
+        assert sim["known_contractual_reserve_paise"] == comparison["known_contractual_obligations_paise"] == 0
+        reply = client.post(base + "/assistant", json={
+            "question": "Explain my strategy", "scenario_budget_paise": 100000,
+            "scenario_horizon_days": 1, "selected_strategy": "debt_snowball",
+            "custom_repayments_paise": {"travel": 50000},
+        }).json()["data"]
+        assert "Debt Snowball" in reply["answer"]
+        assert "custom_sim_utilization" in reply["supporting_evidence_ids"]
+        assert "funding_gap" not in reply["supporting_evidence_ids"]
+
+
+def test_grounding_preserves_integer_zeroes():
+    from types import SimpleNamespace
+    from backend.app.assistant_service import _validate_grounded_claims
+
+    ctx = SimpleNamespace(snapshot=None, anonymized_payload={"budget": "₹18,000"}, evidence_catalog={})
+    assert _validate_grounded_claims("Budget ₹18000.00", ctx)
+    assert not _validate_grounded_claims("Budget ₹18", ctx)
+
+
+def test_prediction_and_utilization_guidance(tmp_path):
+    with _make_client(tmp_path, groq_api_key=None) as client:
+        profile = client.post("/api/v1/profiles/from-demo/three-cards").json()["data"]
+        url = f"/api/v1/profiles/{profile['id']}/assistant"
+        data = client.post(url, json={"question": "What will my score be after repayment?"}).json()["data"]
+        assert "cannot predict" in data["answer"]
+        data = client.post(url, json={"question": "Explain my utilization"}).json()["data"]
+        assert "92.37%" in data["evidence_items"][0]["value"]

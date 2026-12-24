@@ -18,19 +18,19 @@ export default {
         ink: {
           DEFAULT: '#17221E',
           muted: '#52605B',
-          subtle: '#75827D',
+          subtle: '#596960',
         },
         border: {
           DEFAULT: '#E2E6DC',
           strong: '#CBD2C3',
         },
         warning: {
-          DEFAULT: '#B86D29',
+          DEFAULT: '#914D16',
           soft: '#FDF5EC',
           border: '#F2D7B6',
         },
         critical: {
-          DEFAULT: '#B84242',
+          DEFAULT: '#AC3434',
           soft: '#FDF1F1',
           border: '#F2C5C5',
         },

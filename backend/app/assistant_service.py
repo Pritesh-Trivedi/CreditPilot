@@ -1,4 +1,5 @@
 import json
+from decimal import Decimal
 import logging
 import re
 import time
@@ -50,7 +51,7 @@ Respond ONLY with valid JSON matching this exact structure:
 _RE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 _RE_PAN = re.compile(r"\b[A-Z]{5}[0-9]{4}[A-Z]\b")
 _RE_LONG_DIGITS = re.compile(r"\b\d[\d\s-]{8,}\d\b")
-_RE_INR_AMOUNT = re.compile(r"₹\s*([\d,]+(?:\.\d{1,2})?)")
+_RE_INR_AMOUNT = re.compile(r"₹\s*(\d[\d,]*(?:\.\d+)?)")
 _RE_PREDICTION = re.compile(
     r"(?:score\s+will\s+(?:increase|rise|jump|go\s+up)|guaranteed\s+(?:approval|loan|rate)|will\s+be\s+approved)",
     re.IGNORECASE,
@@ -95,6 +96,11 @@ def _is_prompt_injection(question: str) -> bool:
     return any(p in lowered for p in patterns)
 
 
+def _asks_for_prediction(question: str) -> bool:
+    q = question.casefold()
+    return ("score" in q or "cibil" in q) and any(term in q for term in ("predict", "will", "points", "forecast"))
+
+
 def _is_gpt_oss_model(model: str) -> bool:
     return "gpt-oss" in model.casefold()
 
@@ -123,13 +129,9 @@ def _validate_grounded_claims(answer: str, ctx: BuiltAssistantContext) -> bool:
     context_text = json.dumps(ctx.anonymized_payload, ensure_ascii=False)
     for ev in ctx.evidence_catalog.values():
         context_text += " " + ev.value
-    allowed_amounts = {m.replace(",", "").rstrip("0").rstrip(".") for m in _RE_INR_AMOUNT.findall(context_text)}
-    allowed_amounts_raw = {m.replace(",", "") for m in _RE_INR_AMOUNT.findall(context_text)}
-
+    allowed = {Decimal(m.replace(",", "")) for m in _RE_INR_AMOUNT.findall(context_text)}
     for match in _RE_INR_AMOUNT.findall(answer):
-        norm = match.replace(",", "")
-        norm_trim = norm.rstrip("0").rstrip(".") if "." in norm else norm
-        if norm not in allowed_amounts_raw and norm_trim not in allowed_amounts:
+        if Decimal(match.replace(",", "")) not in allowed:
             return False
 
     return True
@@ -142,6 +144,7 @@ def _deterministic_guidance(
     privacy_notice: str,
 ) -> AssistantResponse:
     q = req.question.casefold()
+    top = next((a for a in ctx.action_plan.actions if a.status == "pending"), None) if ctx.action_plan else None
     ev = ctx.evidence_catalog
     selected_ids: list[str] = []
     links: list[SuggestedLink] = []
@@ -165,6 +168,9 @@ def _deterministic_guidance(
             "What should I focus on first?",
             "How does my revolving utilization look?",
         ]
+    elif _asks_for_prediction(q):
+        answer = "CreditPilot cannot predict a future bureau score or guarantee a point increase. Compare reported scores only after a new dated report arrives."
+        selected_ids = [k for k in ("bureau_score", "revolving_utilization") if k in ev]
     elif ctx.snapshot is None:
         answer = (
             "You haven't added a credit record to this profile yet. "
@@ -204,15 +210,15 @@ def _deterministic_guidance(
             "How do upfront switching costs affect break-even?",
             "Does this comparison guarantee a lender rate?",
         ]
-    elif ctx.comparison is not None and ctx.comparison.budget_shortfall_paise > 0 and any(
+    elif ctx.comparison is not None and ctx.comparison.budget_shortfall_paise > 0 and (req.current_page == "repayment_lab" or any(
         w in q for w in ("repay", "budget", "strateg", "avalanche", "snowball", "shortfall", "gap", "extra", "afford", "next", "plan")
-    ):
+    )):
         comp = ctx.comparison
         selected_ids = [
             k for k in ("monthly_budget", "contractual_obligations", "funding_gap", "top_action") if k in ev
         ]
         answer = (
-            f"Your monthly budget doesn't yet cover your known contractual obligations, leaving a funding gap "
+            f"Your scenario budget doesn't yet cover your known contractual obligations, leaving a funding gap "
             f"of at least {format_inr_paise(comp.budget_shortfall_paise)}. Discretionary extra repayments are blocked "
             "until required obligations are covered—confirm your billed amounts and address overdue accounts first."
         )
@@ -232,11 +238,13 @@ def _deterministic_guidance(
             "Which accounts are currently overdue?",
             "What happens if I can increase my monthly budget?",
         ]
+    elif ctx.custom_simulation is not None and ctx.comparison is None:
+        selected_ids = ["custom_sim_utilization"]
+        answer = "Only your extra payments change this preview. With no budget recorded, available capacity is unknown."
     elif ctx.comparison is not None and (
         req.current_page == "repayment_lab"
         or any(w in q for w in ("strateg", "avalanche", "snowball", "optimizer", "obligations", "repay", "trade"))
     ):
-        comp = ctx.comparison
         selected_ids = [
             k
             for k in (
@@ -244,26 +252,20 @@ def _deterministic_guidance(
                 "strategy_utilization_optimizer",
                 "strategy_debt_avalanche",
                 "strategy_debt_snowball",
+                "strategy_obligations_first",
             )
             if k in ev
         ]
-        selected_note = (
-            f" You currently have {req.selected_strategy.replace('_', ' ').title()} selected."
-            if req.selected_strategy
-            else ""
-        )
         answer = (
-            f"After covering known obligations, you have {format_inr_paise(comp.discretionary_capacity_paise)} "
-            f"available to allocate.{selected_note} Utilization Optimizer reduces your highest card utilization ceiling, "
-            "Debt Avalanche targets the highest APR to cut illustrative interest, Debt Snowball clears the smallest "
-            "balance first, and Obligations First holds extra cash in reserve."
+            "Debt Avalanche targets the highest known rate. Debt Snowball starts with the smallest balance.\n\n"
+            "Utilization Optimizer lowers peak usage across cards with known limits. "
+            "Obligations First keeps the surplus in reserve."
         )
+        if req.selected_strategy:
+            answer = f"Selected: {req.selected_strategy.replace('_', ' ').title()}\n\n{answer}"
         if ctx.custom_simulation is not None:
             selected_ids.append("custom_sim_utilization")
-            answer += (
-                f" Your custom simulation applies {format_inr_paise(ctx.custom_simulation.total_custom_repayment_paise)} "
-                f"in extra payments, shifting aggregate utilization to {ctx.custom_simulation.after_utilization.aggregate_percent}%."
-            )
+            answer += "\n\nThe custom preview applies only your extra payments. Required payments are reserved separately."
         links.append(
             SuggestedLink(
                 title="Compare in Repayment Lab",
@@ -298,10 +300,13 @@ def _deterministic_guidance(
             "What factors need attention in Credit Health?",
             "What should I focus on first?",
         ]
+    elif "utilization" in q and ctx.analysis:
+        factor = ctx.analysis.factors["credit_utilization"]
+        answer = "Utilization divides card and credit line balances by their combined limits. " + factor.explanation
+        selected_ids = ["revolving_utilization"]
     elif req.current_page == "improve" or any(w in q for w in ("roadmap", "milestone", "plan", "action", "next")):
         selected_ids = [k for k in ("top_action", "monthly_budget", "contractual_obligations") if k in ev]
-        if ctx.action_plan and ctx.action_plan.actions:
-            top = ctx.action_plan.actions[0]
+        if top:
             answer = (
                 f"Start with '{top.title}' ({top.timeframe}). {top.suggested_action} "
                 "Your 90-day roadmap checks progress at Days 30, 60, and 90 against updated statements."
@@ -323,14 +328,13 @@ def _deterministic_guidance(
         selected_ids = [
             k for k in ("bureau_score", "revolving_utilization", "payment_history", "top_action") if k in ev
         ]
-        if ctx.action_plan and ctx.action_plan.actions:
-            top = ctx.action_plan.actions[0]
+        if top:
             answer = (
                 f"Your top priority right now is '{top.title}' ({top.timeframe}). "
                 "See the key metrics below for your current utilization, payment status, and score details."
             )
         else:
-            answer = "Your latest credit record is loaded below. Ask about any factor, repayment strategy, or loan comparison."
+            answer = "No pending actions for this record. Check any completed payments against your statements."
         links = [
             SuggestedLink(title="Credit Health", route="/health", reason="Inspect all six credit factors"),
             SuggestedLink(title="Repayment Lab", route="/repayment-lab", reason="Compare repayment strategies"),
@@ -370,7 +374,8 @@ def _classify_provider_error(status_code: int, body_text: str) -> tuple[str, str
         if isinstance(err, dict):
             raw_code = err.get("code") or err.get("type")
             if isinstance(raw_code, str) and raw_code.strip():
-                provider_code = raw_code.strip()
+                if raw_code.strip() in {"invalid_api_key", "authentication_error", "model_not_found", "rate_limit_exceeded"}:
+                    provider_code = raw_code.strip()
     except ValueError:
         pass
 
@@ -389,18 +394,33 @@ def _build_groq_payload(
     settings: Settings,
 ) -> dict:
     display_name = ctx.profile.display_name
+
+    def redact(text: str) -> str:
+        text = _redact_pii(text, display_name)
+        for account in ctx.snapshot.accounts if ctx.snapshot else []:
+            text = re.sub(re.escape(account.lender_alias), "[lender]", text, flags=re.IGNORECASE)
+        return text
+
+    def sanitize(value):
+        if isinstance(value, dict):
+            return {key: sanitize(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [sanitize(item) for item in value]
+        return redact(value) if isinstance(value, str) else value
+
+    context = sanitize(ctx.anonymized_payload)
     messages: list[dict[str, str]] = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {
             "role": "system",
-            "content": f"CONTEXT_JSON (authoritative backend data):\n{json.dumps(ctx.anonymized_payload, ensure_ascii=False)}",
+            "content": f"CONTEXT_JSON (authoritative backend data):\n{json.dumps(context, ensure_ascii=False)}",
         },
     ]
     for turn in req.history[-6:]:
         messages.append(
-            {"role": turn.role, "content": _redact_pii(turn.content, display_name)}
+            {"role": turn.role, "content": redact(turn.content)}
         )
-    messages.append({"role": "user", "content": _redact_pii(req.question, display_name)})
+    messages.append({"role": "user", "content": redact(req.question)})
 
     payload: dict = {
         "model": settings.groq_model,
@@ -513,12 +533,12 @@ def generate_assistant_reply(
             privacy_notice="Local deterministic guidance (Groq API key not configured on server).",
         )
 
-    if _is_prompt_injection(req.question):
+    if _is_prompt_injection(req.question) or _asks_for_prediction(req.question):
         return _deterministic_guidance(
             ctx,
             req,
             fallback_reason=None,
-            privacy_notice="Local safety response (prompt-injection check).",
+            privacy_notice="Local safety response. No question was sent to Groq.",
         )
 
     if not rate_limiter.allow(ctx.profile.id, settings.assistant_rate_limit_per_minute):
@@ -538,7 +558,7 @@ def generate_assistant_reply(
             privacy_notice="Local deterministic guidance (AI provider temporarily unavailable).",
         )
 
-    valid_ids = [eid for eid in llm_reply.supporting_evidence_ids if eid in ctx.evidence_catalog]
+    valid_ids = list(dict.fromkeys(eid for eid in llm_reply.supporting_evidence_ids if eid in ctx.evidence_catalog))
     if not valid_ids:
         valid_ids = list(ctx.evidence_catalog.keys())[:3]
     if ctx.custom_simulation is not None and "custom_sim_utilization" in ctx.evidence_catalog:

@@ -110,3 +110,14 @@ export function humanizeKey(key: string): string {
     .replace(/_/g, ' ')
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
+
+const compactINR = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  notation: 'compact',
+  maximumFractionDigits: 2,
+});
+
+export function formatCompactINR(paise: number): string {
+  return compactINR.format(paise / 100);
+}

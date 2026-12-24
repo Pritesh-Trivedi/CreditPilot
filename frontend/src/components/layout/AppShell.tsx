@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Bot,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { CopilotPanel } from '../copilot/CopilotPanel';
+import { ErrorBanner } from '../ui/StateViews';
 import { Badge } from '../ui/Badge';
 import { formatDate } from '../../lib/format';
 
@@ -33,7 +34,37 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [copilotOpen, setCopilotOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [compact, setCompact] = useState(() => window.innerWidth < 1024);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)');
+    const resize = () => {
+      setCompact(media.matches);
+      if (!media.matches) setMobileOpen(false);
+    };
+    media.addEventListener('change', resize);
+    return () => media.removeEventListener('change', resize);
+  }, []);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const copilotButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => {
+    if (!mobileOpen && !copilotOpen) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (mobileOpen) {
+        setMobileOpen(false);
+        requestAnimationFrame(() => menuButton.current?.focus());
+      } else {
+        setCopilotOpen(false);
+        requestAnimationFrame(() => copilotButton.current?.focus());
+      }
+    }
+    window.addEventListener('keydown', escape);
+    return () => window.removeEventListener('keydown', escape);
+  }, [mobileOpen, copilotOpen]);
   const {
+    profileError, snapshotError, refreshProfiles, refreshSnapshots,
     profiles,
     activeProfileId,
     activeProfile,
@@ -51,7 +82,7 @@ export function AppShell() {
           to={to}
           onClick={onNavigate}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150 ${
+            `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 ${
               isActive
                 ? 'bg-pine text-white'
                 : 'text-ink-muted hover:bg-pine-soft/70 hover:text-pine'
@@ -74,10 +105,9 @@ export function AppShell() {
             <Compass className="h-4 w-4" aria-hidden="true" />
           </div>
           <div>
-            <span className="font-display text-base font-bold tracking-tight text-pine block leading-none">
+            <span className="font-display text-xl font-bold tracking-tight text-pine block leading-none">
               CreditPilot
             </span>
-            <span className="text-[11px] text-ink-subtle">Better credit starts with a plan.</span>
           </div>
         </div>
 
@@ -91,7 +121,7 @@ export function AppShell() {
               className="cp-btn-press flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-canvas px-3 py-2 text-xs font-medium text-ink hover:bg-pine-soft hover:text-pine"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Add Demo or Manual Profile
+              Add profile
             </button>
           </div>
         </div>
@@ -120,6 +150,7 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
+                autoFocus
                 aria-label="Close navigation menu"
                 className="cp-hit-target rounded-lg p-1.5 text-ink-muted hover:bg-canvas"
               >
@@ -138,7 +169,7 @@ export function AppShell() {
                   className="cp-btn-press flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-canvas px-3 py-2 text-xs font-medium text-ink"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Add Demo or Manual Profile
+                  Add profile
                 </button>
               </div>
             </div>
@@ -147,13 +178,14 @@ export function AppShell() {
       )}
 
       {/* Main Content Column */}
-      <div className="flex-1 lg:pl-60 flex flex-col min-w-0">
+      <div ref={(node) => { if (node) node.inert = mobileOpen || (compact && copilotOpen); }} className="workspace flex-1 lg:ml-60 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 border-b border-border bg-canvas/95 backdrop-blur-sm">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
+                ref={menuButton}
                 aria-label="Open navigation menu"
                 className="cp-hit-target lg:hidden rounded-lg border border-border bg-surface p-1.5 text-ink hover:bg-canvas"
               >
@@ -174,7 +206,7 @@ export function AppShell() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="profile-controls flex items-center gap-2 shrink-0">
               {profiles.length > 0 && (
                 <label className="flex items-center gap-1.5 text-xs text-ink-muted">
                   <span className="sr-only">Active Profile</span>
@@ -221,6 +253,7 @@ export function AppShell() {
               <button
                 type="button"
                 onClick={() => setCopilotOpen((v) => !v)}
+                ref={copilotButton}
                 aria-expanded={copilotOpen}
                 className={`cp-btn-press inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
                   copilotOpen
@@ -237,11 +270,13 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-8">
-          <Outlet />
+          {profileError || snapshotError ? (
+            <ErrorBanner message={profileError ?? snapshotError ?? ''} onRetry={() => void (profileError ? refreshProfiles() : refreshSnapshots())} />
+          ) : <Outlet />}
         </main>
       </div>
 
-      <CopilotPanel open={copilotOpen} onClose={() => setCopilotOpen(false)} />
+      <CopilotPanel open={copilotOpen} onClose={() => { setCopilotOpen(false); requestAnimationFrame(() => copilotButton.current?.focus()); }} />
     </div>
   );
 }

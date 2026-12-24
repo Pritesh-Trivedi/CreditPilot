@@ -38,7 +38,7 @@ function urgencyMeta(priority: number): { label: string; tone: 'critical' | 'war
 }
 
 export function ImprovePage() {
-  const { activeProfile, activeSnapshot, loadingSnapshots, dataVersion, bumpDataVersion } =
+  const { activeProfile, activeSnapshot, loadingSnapshots, dataVersion, bumpDataVersion, setCopilotContext } =
     useWorkspace();
 
   const [actionPlan, setActionPlan] = useState<ActionPlan | null>(null);
@@ -46,6 +46,11 @@ export function ImprovePage() {
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyName | ''>(
     'utilization_optimizer'
   );
+  useEffect(() => {
+    setCopilotContext({ selectedStrategy: roadmap?.selected_strategy ?? null });
+    return () => setCopilotContext({ selectedStrategy: null });
+  }, [roadmap, setCopilotContext]);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isNetworkError, setIsNetworkError] = useState(false);
@@ -174,7 +179,7 @@ export function ImprovePage() {
   return (
     <div className="space-y-8">
       {/* Header + Primary Action */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="page-heading flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">My Plan</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -207,9 +212,9 @@ export function ImprovePage() {
       {/* Completion Progress + Shared Capacity Strip */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12 border-b border-border pb-6">
         <div className="lg:col-span-5 space-y-2">
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-              Self-Reported Progress
+              Self-reported
             </span>
             <span className="text-xs font-semibold text-pine tabular-nums">
               {completedCount} of {totalActions} complete ({progressPct}%)
@@ -227,7 +232,7 @@ export function ImprovePage() {
         </div>
 
         <div className="lg:col-span-7 lg:border-l lg:border-border lg:pl-6 space-y-2">
-          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+          <dl className="metrics grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
             <div>
               <dt className="text-ink-subtle">Monthly Budget</dt>
               <dd className="mt-0.5 font-display text-base font-bold text-ink tabular-nums">
@@ -241,7 +246,7 @@ export function ImprovePage() {
               </dd>
             </div>
             <div>
-              <dt className="text-ink-subtle">With 30% Targets</dt>
+              <dt className="text-ink-subtle">With usage targets</dt>
               <dd className="mt-0.5 font-display text-base font-bold text-ink tabular-nums">
                 {formatINR(actionPlan.capacity.with_targets_lower_bound_paise ?? 0)}
               </dd>
@@ -274,7 +279,7 @@ export function ImprovePage() {
       {/* Grouped Actions */}
       <section aria-labelledby="actions-heading" className="space-y-6">
         <h2 id="actions-heading" className="font-display text-lg font-bold text-ink">
-          Action Checklist
+          Payment priorities and follow-up
         </h2>
 
         {groupedActions.map((group) => (
@@ -309,6 +314,12 @@ export function ImprovePage() {
                         >
                           {action.title}
                         </h4>
+                        {action.category === 'upcoming' && (
+                          <ul className="flex flex-wrap gap-x-4 text-sm font-medium text-pine">
+                            {activeSnapshot.accounts.filter((a) => action.affected_account_keys.includes(a.account_key))
+                              .map((a) => <li key={a.account_key}>{a.lender_alias} · {formatDate(a.next_payment_due_date)}</li>)}
+                          </ul>
+                        )}
                         <p className="text-sm text-ink-muted">{action.suggested_action}</p>
 
                         <Disclosure label="Why this matters & evidence" className="pt-1">
@@ -371,15 +382,15 @@ export function ImprovePage() {
           <div>
             <h2 id="roadmap-heading" className="font-display text-lg font-bold text-ink flex items-center gap-2">
               <CalendarClock className="h-5 w-5 text-pine" aria-hidden="true" />
-              30 / 60 / 90-Day Roadmap
+              90-day roadmap
             </h2>
             <p className="text-xs text-ink-muted">
-              Review checkpoints based on your recorded baseline and optional repayment strategy.
+              Use statements to verify payments at each review.
             </p>
           </div>
 
           <label className="text-xs text-ink-muted flex items-center gap-2">
-            <span>Strategy overlay:</span>
+            <span>Compare with</span>
             <select
               value={
                 activeSnapshot.monthly_repayment_budget_paise !== null &&

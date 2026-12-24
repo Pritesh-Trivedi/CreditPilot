@@ -10,13 +10,13 @@ export type BadgeTone =
   | 'manual';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
-  pine: 'bg-pine-soft text-pine border-pine/15',
-  leaf: 'bg-leaf-soft text-pine border-pine/20',
-  neutral: 'bg-canvas text-ink-muted border-border',
-  warning: 'bg-warning-soft text-warning border-warning-border',
-  critical: 'bg-critical-soft text-critical border-critical-border',
-  synthetic: 'bg-[#EEF3F8] text-[#284B6E] border-[#CBD9E6]',
-  manual: 'bg-leaf-soft text-pine border-pine/20',
+  pine: 'bg-pine-soft text-pine',
+  leaf: 'bg-leaf-soft text-pine',
+  neutral: 'bg-canvas text-ink-muted',
+  warning: 'bg-warning-soft text-warning',
+  critical: 'bg-critical-soft text-critical',
+  synthetic: 'bg-[#EEF3F8] text-[#284B6E]',
+  manual: 'bg-leaf-soft text-pine',
 };
 
 export function Badge({
@@ -30,7 +30,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium leading-tight ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 max-w-full rounded-md px-2 py-0.5 text-xs font-medium leading-tight ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>
@@ -42,10 +42,10 @@ export function toneForFactorStatus(status: string): BadgeTone {
   if (['on_time', 'healthy', 'established', 'complete', 'observed'].includes(s)) {
     return 'leaf';
   }
-  if (['moderate', 'partial', 'short', 'review', 'upcoming', 'descriptive'].includes(s)) {
+  if (['moderate', 'partial', 'short_history', 'frequent', 'review', 'upcoming'].includes(s)) {
     return 'warning';
   }
-  if (['arrears', 'overdue', 'high', 'very_high', 'over_limit', 'missing'].includes(s)) {
+  if (['missed_payments', 'arrears', 'overdue', 'high', 'very_high', 'over_limit'].includes(s)) {
     return 'critical';
   }
   return 'neutral';

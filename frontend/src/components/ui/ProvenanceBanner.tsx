@@ -23,16 +23,13 @@ export function ProvenanceBanner({
   hypotheticalNote,
 }: ProvenanceBannerProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-border py-2.5 text-xs text-ink-muted">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 record-meta text-xs text-ink-muted">
       <div className="flex flex-wrap items-center gap-2.5">
         <Badge tone={source === 'synthetic' ? 'synthetic' : 'manual'}>
           {source === 'synthetic' ? 'Demo profile' : 'Your credit record'}
         </Badge>
         <span>
           Recorded <strong className="font-medium text-ink">{formatDate(observationDate)}</strong>
-        </span>
-        <span className="text-border-strong" aria-hidden="true">
-          ·
         </span>
         {bureauScore !== null && bureauScore !== undefined ? (
           <span>
