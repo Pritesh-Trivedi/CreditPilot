@@ -41,3 +41,8 @@ frontend/playwright-report/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Generated demo videos, temporary recordings, and rendering caches
+video_studio/
+submission/*.mp4
+*.webm

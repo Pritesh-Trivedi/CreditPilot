@@ -12,8 +12,18 @@ Developed for the **Sure Financials (Vittancial Technovations) Internship Assign
 ![Python](https://img.shields.io/badge/Python-Backend-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST_API-009688?logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-Database-003B57?logo=sqlite&logoColor=white)
-![Tests](https://img.shields.io/badge/Backend_Tests-82_Passed-success)
-![Playwright](https://img.shields.io/badge/Playwright-E2E_Tested-success)
+![Tests](https://img.shields.io/badge/Backend_Tests-86_Passed-success)
+![Playwright](https://img.shields.io/badge/Playwright-2_E2E_Passed-success)
+
+---
+
+## Product Demonstration
+
+Watch the full **2-minute 55-second** walkthrough of CreditPilot covering onboarding, six-factor credit health, action tracking, the four-strategy Smart Repayment Lab, custom what-if simulation, loan savings, AI Credit Copilot, PDF reports, and responsible shortfall handling:
+
+- **Watch Product Demo**: [CreditPilot Product Demo (2m 55s)](https://drive.google.com/file/d/1EMp58fhoHm31k8HV7gb8VnSoNbBe2z2R/view?usp=drive_link)
+
+[![CreditPilot Product Demonstration Thumbnail](submission/CreditPilot_Demo_Thumbnail.png)](https://drive.google.com/file/d/1EMp58fhoHm31k8HV7gb8VnSoNbBe2z2R/view?usp=drive_link)
 
 ---
 
@@ -241,7 +251,7 @@ CreditPilot has been verified through backend regression tests, frontend checks 
 
 | Verification | Recorded Result |
 |---|---|
-| Backend Pytest | 82 passed |
+| Backend Pytest | 86 passed |
 | Playwright E2E | 2 passed |
 | TypeScript Typecheck | Passed |
 | ESLint | 0 errors, 0 warnings |
@@ -268,7 +278,7 @@ npm run build
 
 The Playwright smoke suite covers onboarding, profile switching, financial analysis, repayment simulations, action tracking, loan comparisons, PDF downloads, assistant fallback, mobile navigation and demo session isolation.
 
-Refer to `frontend/playwright.config.ts` for the expected test environment.
+Refer to `frontend/playwright.config.ts` for the expected test environment, and see [Release QA](docs/RELEASE_QA.md) for the complete verification audit.
 
 ## Privacy and Security
 
@@ -309,6 +319,7 @@ These safeguards are designed for an assignment prototype and do not replace a c
 
 ## Technical Documentation
 
+- [Release QA](docs/RELEASE_QA.md)
 - [Project Requirements](PROJECT_CONTEXT.md)
 - [Development Phases](TASKS.md)
 - [System Architecture](docs/ARCHITECTURE.md)
