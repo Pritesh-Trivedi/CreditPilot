@@ -1,9 +1,12 @@
 from contextlib import asynccontextmanager
+import os
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from .api import router
@@ -19,6 +22,18 @@ from .services import (
     PublicDemoRestricted,
     backfill_analysis_context,
 )
+
+
+class ReactFiles(StaticFiles):
+    async def get_response(self, path, scope):
+        if path.split(os.sep)[0] == "api":
+            raise HTTPException(404)
+        try:
+            return await super().get_response(path, scope)
+        except HTTPException as exc:
+            if exc.status_code != 404 or path.startswith("assets" + os.sep) or Path(path).suffix:
+                raise
+            return await super().get_response("index.html", scope)
 
 
 def create_app(settings: Settings | None = None):
@@ -77,6 +92,11 @@ def create_app(settings: Settings | None = None):
     async def http_error(request, exc):
         return JSONResponse({"error": {"code": "http_error", "message": exc.detail}},
                             status_code=exc.status_code, headers=exc.headers)
+
+    if directory := os.getenv("FRONTEND_DIST"):
+        if not (Path(directory) / "index.html").is_file():
+            raise RuntimeError("Missing frontend build in FRONTEND_DIST")
+        app.mount("/", ReactFiles(directory=directory))
 
     return app
 
